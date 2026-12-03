@@ -53,7 +53,11 @@ pub enum IconName {
     ArrowRight,
     ArrowUp,
     ArrowUpRight,
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e
     Attach,
+=======
+    AtSign,
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5
     AudioOff,
     Backspace,
     Bell,
@@ -89,6 +93,7 @@ pub enum IconName {
     Crosshair,
     CursorIBeam,
     Dash,
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e
     ActivityAgent,
     ActivityDebug,
     ActivityExplorer,
@@ -96,6 +101,8 @@ pub enum IconName {
     ActivitySearch,
     ActivitySettings,
     ActivitySourceControl,
+=======
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5
     Debug,
     DebugBreakpoint,
     DebugContinue,
@@ -108,6 +115,7 @@ pub enum IconName {
     DebugStepInto,
     DebugStepOut,
     DebugStepOver,
+    Delete,
     Diff,
     DiffSplit,
     DiffSplitAuto,
@@ -130,7 +138,13 @@ pub enum IconName {
     ExpandVertical,
     Eye,
     EyeOff,
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e
     FewuLogo,
+=======
+    FastForward,
+    FastForwardOff,
+    FastForwardUltrafast,
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5
     File,
     FileCode,
     FileCodeOff,
@@ -169,7 +183,11 @@ pub enum IconName {
     Hash,
     HistoryRerun,
     Image,
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e
     Indicator,
+=======
+    Inception,
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5
     Info,
     Json,
     Keyboard,
@@ -225,6 +243,7 @@ pub enum IconName {
     SquareDot,
     SquareMinus,
     SquarePlus,
+    SquareR,
     Star,
     Stop,
     Tab,
@@ -234,6 +253,27 @@ pub enum IconName {
     TextWrap,
     TextUnwrap,
     ThisWindow,
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e
+=======
+    Thread,
+    ThreadFromSummary,
+    ThreadsSidebarLeftClosed,
+    ThreadsSidebarLeftOpen,
+    ThreadsSidebarRightClosed,
+    ThreadsSidebarRightOpen,
+    ThumbsDown,
+    ThumbsUp,
+    TodoComplete,
+    TodoPending,
+    TodoProgress,
+    ToolDeleteFile,
+    ToolDiagnostics,
+    ToolHammer,
+    ToolPencil,
+    ToolSearch,
+    ToolTerminal,
+    ToolThink,
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5
     ToolWeb,
     Trash,
     Triangle,

@@ -1,3 +1,4 @@
+pub mod command;
 pub mod json_log;
 pub mod protocol;
 pub mod proxy;
@@ -12,9 +13,14 @@ pub use remote_client::{
     RemoteClientDelegate, RemoteClientEvent, RemoteConnection, RemoteConnectionOptions, RemoteOs,
     RemotePlatform, connect, has_active_connection,
 };
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e
 pub use remote_identity::{
     RemoteConnectionIdentity, remote_connection_identity, same_remote_connection_identity,
 };
+=======
+pub use remote_identity::RemoteConnectionIdentity;
+pub use transport::docker::DockerConnectionOptions;
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5
 pub use transport::ssh::{SshConnectionOptions, SshPortForwardOption};
 pub use transport::wsl::WslConnectionOptions;
 #[cfg(target_os = "windows")]
@@ -22,5 +28,6 @@ pub use transport::wsl::wsl_path_to_windows_path;
 
 #[cfg(any(test, feature = "test-support"))]
 pub use transport::mock::{
-    MockConnection, MockConnectionOptions, MockConnectionRegistry, MockDelegate,
+    MOCK_STDIO_FRAME_HEX, MockConnection, MockConnectionOptions, MockConnectionRegistry,
+    MockDelegate,
 };

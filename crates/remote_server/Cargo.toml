@@ -14,14 +14,19 @@ path = "src/server.rs"
 doctest = false
 
 [[bin]]
-name = "remote_server"
+name = "remote-server"
+path = "src/main.rs"
 
 [features]
 default = []
-debug-embed = ["dep:rust-embed"]
+debug-embed = ["dep:rust-embed", "util/debug-embed"]
 test-support = ["fs/test-support"]
 
 [dependencies]
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e
+=======
+agent_skills.workspace = true
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5
 anyhow.workspace = true
 async-channel.workspace = true
 askpass.workspace = true
@@ -65,6 +70,11 @@ shellexpand.workspace = true
 smol.workspace = true
 sysinfo.workspace = true
 task.workspace = true
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e
+=======
+telemetry.workspace = true
+terminal.workspace = true
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5
 util.workspace = true
 watch.workspace = true
 worktree.workspace = true
@@ -72,11 +82,21 @@ thiserror.workspace = true
 rayon.workspace = true
 uuid = { workspace = true, features = ["v4"] }
 
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
 [target.'cfg(windows)'.dependencies]
-windows.workspace = true
 gpui = { workspace = true, features = ["windows-manifest"] }
 
 [dev-dependencies]
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e
+=======
+acp_thread.workspace = true
+action_log.workspace = true
+agent = { workspace = true, features = ["test-support"] }
+agent-client-protocol.workspace = true
+agent_servers.workspace = true
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5
 client = { workspace = true, features = ["test-support"] }
 clock = { workspace = true, features = ["test-support"] }
 editor = { workspace = true, features = ["test-support"] }
@@ -84,6 +104,11 @@ fs = { workspace = true, features = ["test-support"] }
 gpui = { workspace = true, features = ["test-support"] }
 http_client = { workspace = true, features = ["test-support"] }
 language = { workspace = true, features = ["test-support"] }
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e
+=======
+language_model = { workspace = true, features = ["test-support"] }
+languages = { workspace = true, features = ["test-support"] }
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5
 lsp = { workspace = true, features = ["test-support"] }
 node_runtime = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
@@ -98,8 +123,7 @@ workspace = { workspace = true, features = ["test-support"] }
 zlog.workspace = true
 
 [build-dependencies]
-cargo_toml.workspace = true
-toml.workspace = true
+toml_edit.workspace = true
 
 [package.metadata.cargo-shear]
 ignored = ["rust-embed"]

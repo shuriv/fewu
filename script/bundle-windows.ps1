@@ -89,12 +89,23 @@ function GenerateLicenses {
     . $PSScriptRoot/generate-licenses.ps1
 }
 
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e
 function BuildWuAndItsFriends {
     Write-Output "Building Wu and its friends, for channel: $channel"
     cargo build --release --package wu --package cli --package auto_update_helper --target $target
     Copy-Item -Path ".\$CargoOutDir\wu.exe" -Destination "$innoDir\Wu.exe" -Force
     Copy-Item -Path ".\$CargoOutDir\cli.exe" -Destination "$innoDir\cli.exe" -Force
     Copy-Item -Path ".\$CargoOutDir\auto_update_helper.exe" -Destination "$innoDir\auto_update_helper.exe" -Force
+=======
+function BuildZedAndItsFriends {
+    Write-Output "Building Zed and its friends, for channel: $channel"
+    # Build zed.exe, cli.exe and auto-update-helper.exe
+    cargo --config .cargo/bundle-config.toml build --release --package zed --package cli --package auto_update_helper --target $target
+    Copy-Item -Path ".\$CargoOutDir\zed.exe" -Destination "$innoDir\Zed.exe" -Force
+    Copy-Item -Path ".\$CargoOutDir\cli.exe" -Destination "$innoDir\cli.exe" -Force
+    Copy-Item -Path ".\$CargoOutDir\auto-update-helper.exe" -Destination "$innoDir\auto_update_helper.exe" -Force
+    # Build explorer_command_injector.dll
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5
     switch ($channel) {
         "stable" {
             cargo build --release --features stable --no-default-features --package explorer_command_injector --target $target
@@ -110,9 +121,25 @@ function BuildRemoteServer {
     Write-Output "Building remote_server for $target"
     cargo build --release --package remote_server --target $target
 
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e
     $remoteServerSrc = (Resolve-Path ".\$CargoOutDir\remote_server.exe").Path
     $remoteServerDst = "$workspace\target\wu-remote-server-windows-$Architecture.gz"
     Write-Output "Compressing remote_server to $remoteServerDst"
+=======
+    # SSH clients expect remote_server.exe inside the archive.
+    Copy-Item -Path ".\$CargoOutDir\remote-server.exe" -Destination "$innoDir\remote_server.exe" -Force
+    $remoteServerSrc = (Resolve-Path "$innoDir\remote_server.exe").Path
+
+    if ($canCodeSign) {
+        Write-Output "Code signing remote_server.exe"
+        & "$innoDir\sign.ps1" $remoteServerSrc
+    }
+
+    $remoteServerDst = "$env:ZED_WORKSPACE\target\zed-remote-server-windows-$Architecture.zip"
+    Write-Output "Compressing remote_server to $remoteServerDst"
+    Compress-Archive -Path $remoteServerSrc -DestinationPath $remoteServerDst -Force
+    Remove-Item -Path $remoteServerSrc -Force
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5
 
     $input = [System.IO.File]::OpenRead($remoteServerSrc)
     $output = [System.IO.File]::Create($remoteServerDst)
@@ -136,6 +163,7 @@ function MakeAppx {
     & $makeAppx.FullName pack /d "$innoDir\make_appx" /p "$innoDir\zed_explorer_command_injector.appx" /nv
 }
 
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e
 function DownloadAMDGpuServices {
     # If you update the AGS SDK version, please also update the version in `crates/gpui/src/platform/windows/directx_renderer.rs`
     $url = "https://codeload.github.com/GPUOpen-LibrariesAndSDKs/AGS_SDK/zip/refs/tags/v6.3.0"
@@ -144,9 +172,12 @@ function DownloadAMDGpuServices {
     Expand-Archive -Path $zipPath -DestinationPath "." -Force
 }
 
+=======
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5
 function DownloadConpty {
-    $url = "https://github.com/microsoft/terminal/releases/download/v1.23.13503.0/Microsoft.Windows.Console.ConPTY.1.23.251216003.nupkg"
-    $zipPath = ".\Microsoft.Windows.Console.ConPTY.1.23.251216003.nupkg"
+    # TODO: Switch back to the stable channel once Microsoft finally decides to publish v1.26
+    $url = "https://github.com/microsoft/terminal/releases/download/v1.25.1912.0/Microsoft.Windows.Console.ConPTY.1.25.260710002-preview.nupkg"
+    $zipPath = ".\Microsoft.Windows.Console.ConPTY.1.25.260710002-preview.nupkg"
     Invoke-WebRequest -Uri $url -OutFile $zipPath
     Expand-Archive -Path $zipPath -DestinationPath ".\conpty" -Force
 }
@@ -165,7 +196,6 @@ function CollectFiles {
     else {
         New-Item -Type Directory -Path "$innoDir\x64" -Force
         New-Item -Type Directory -Path "$innoDir\arm64" -Force
-        Move-Item -Path ".\AGS_SDK-6.3.0\ags_lib\lib\amd_ags_x64.dll" -Destination "$innoDir\amd_ags_x64.dll" -Force
         Move-Item -Path ".\conpty\build\native\runtimes\x64\OpenConsole.exe" -Destination "$innoDir\x64\OpenConsole.exe" -Force
         Move-Item -Path ".\conpty\build\native\runtimes\arm64\OpenConsole.exe" -Destination "$innoDir\arm64\OpenConsole.exe" -Force
         Move-Item -Path ".\conpty\runtimes\win-x64\native\conpty.dll" -Destination "$innoDir\conpty.dll" -Force
@@ -259,7 +289,12 @@ GenerateLicenses
 BuildWuAndItsFriends
 BuildRemoteServer
 MakeAppx
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e
 DownloadAMDGpuServices
+=======
+SignZedAndItsFriends
+ZipZedAndItsFriendsDebug
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5
 DownloadConpty
 CollectFiles
 BuildInstaller

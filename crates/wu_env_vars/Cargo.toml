@@ -9,7 +9,13 @@ license = "GPL-3.0-or-later"
 workspace = true
 
 [lib]
+<<<<<<< 6697aee6355b214d02910fb3880a2a8578f90b5e:crates/wu_env_vars/Cargo.toml
 path = "src/wu_env_vars.rs"
+=======
+path = "src/zed_env_vars.rs"
+test = false
+doctest = false
+>>>>>>> 19d9265eebaf86de949d9c7473892bcdad2555e5:crates/zed_env_vars/Cargo.toml
 
 [features]
 default = []
