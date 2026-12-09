@@ -1,5 +1,3 @@
-#![allow(non_snake_case)]
-
 pub mod error;
 mod macros;
 mod typed_envelope;
@@ -18,6 +16,26 @@ include!(concat!(env!("OUT_DIR"), "/zed.messages.rs"));
 
 pub const REMOTE_SERVER_PEER_ID: PeerId = PeerId { owner_id: 0, id: 0 };
 pub const REMOTE_SERVER_PROJECT_ID: u64 = 0;
+
+// The TCP proxy reports startup on stderr so stdout remains a DAP stream.
+pub const DAP_TCP_PROXY_STARTUP_PREFIX: &str = "\0zed-dap-proxy-startup:";
+
+impl Envelope {
+    #[inline(never)]
+    pub fn decode_from_slice(buffer: &[u8]) -> Result<Self, DecodeError> {
+        Self::decode(buffer)
+    }
+
+    #[inline(never)]
+    pub fn encode_to_buffer(&self, buffer: &mut Vec<u8>) -> Result<(), prost::EncodeError> {
+        self.encode(buffer)
+    }
+
+    #[inline(never)]
+    pub fn encoded_size(&self) -> usize {
+        self.encoded_len()
+    }
+}
 
 messages!(
     (Ack, Foreground),
@@ -99,6 +117,17 @@ messages!(
     (GetReferencesResponse, Background),
     (GetSignatureHelp, Background),
     (GetSignatureHelpResponse, Background),
+    (GetTerminalShell, Background),
+    (GetTerminalShellResponse, Background),
+    (GetGlobalSkills, Background),
+    (GetGlobalSkillsResponse, Background),
+    (GlobalSkillsChanged, Background),
+    (CreateGlobalSkill, Background),
+    (CreateGlobalSkillResponse, Background),
+    (TrashGlobalSkill, Background),
+    (ResolveGlobalSkillPath, Background),
+    (ResolveGlobalSkillPathResponse, Background),
+    (ApplyGlobalSkillFileOperation, Background),
     (GetTypeDefinition, Background),
     (GetTypeDefinitionResponse, Background),
     (GetImplementation, Background),
@@ -124,6 +153,14 @@ messages!(
     (LanguageServerLog, Foreground),
     (LanguageServerPromptRequest, Foreground),
     (LanguageServerPromptResponse, Foreground),
+<<<<<<< 556f4d586efe8643d40bf11d791faec9f981efb8
+=======
+    (LanguageServerShowDocumentRequest, Background),
+    (LeaveChannelBuffer, Background),
+    (LeaveChannelChat, Foreground),
+    (LeaveProject, Foreground),
+    (LeaveRoom, Foreground),
+>>>>>>> 6d74922f65403f631ba66c0a81caa19a42e97794
     (LinkedEditingRange, Background),
     (LinkedEditingRangeResponse, Background),
     (ListRemoteDirectory, Background),
@@ -134,6 +171,8 @@ messages!(
     (LoadCommitDiffResponse, Foreground),
     (LspExtExpandMacro, Background),
     (LspExtExpandMacroResponse, Background),
+    (LspExtExpandAbbreviation, Background),
+    (LspExtExpandAbbreviationResponse, Background),
     (LspExtOpenDocs, Background),
     (LspExtOpenDocsResponse, Background),
     (LspExtRunnables, Background),
@@ -142,6 +181,8 @@ messages!(
     (LspExtSwitchSourceHeaderResponse, Background),
     (LspExtGoToParentModule, Background),
     (LspExtGoToParentModuleResponse, Background),
+    (ExecuteLspCommand, Background),
+    (ExecuteLspCommandResponse, Background),
     (LspExtCancelFlycheck, Background),
     (LspExtRunFlycheck, Background),
     (LspExtClearFlycheck, Background),
@@ -171,6 +212,7 @@ messages!(
     (RefreshSemanticTokens, Background),
     (RefreshDocumentColors, Background),
     (RefreshDocumentLinks, Background),
+    (RefreshDocumentHighlights, Background),
     (RefreshFoldingRanges, Background),
     (RefreshDocumentSymbols, Background),
     (RegisterBufferWithLanguageServers, Background),
@@ -238,16 +280,9 @@ messages!(
     (GitAddPathToGitInfoExclude, Background),
     (GitShow, Background),
     (GitCommitDetails, Background),
-    (GitCreateCheckpoint, Background),
-    (GitCreateCheckpointResponse, Background),
     (GitCreateArchiveCheckpoint, Background),
     (GitCreateArchiveCheckpointResponse, Background),
-    (GitRestoreCheckpoint, Background),
     (GitRestoreArchiveCheckpoint, Background),
-    (GitCompareCheckpoints, Background),
-    (GitCompareCheckpointsResponse, Background),
-    (GitDiffCheckpoints, Background),
-    (GitDiffCheckpointsResponse, Background),
     (SetIndexText, Background),
     (Push, Background),
     (Fetch, Background),
@@ -289,7 +324,8 @@ messages!(
     (LoadCommitTemplateResponse, Background),
     (GitClone, Background),
     (GitCloneResponse, Background),
-    (ToggleLspLogs, Background),
+    // Reconnect reconciliation must stay ordered with subsequent user toggles.
+    (ToggleLspLogs, Foreground),
     (GetDirectoryEnvironment, Background),
     (DirectoryEnvironment, Background),
     (RemoteStarted, Background),
@@ -386,6 +422,7 @@ request_messages!(
     (RefreshCodeLens, Ack),
     (RefreshDocumentColors, Ack),
     (RefreshDocumentLinks, Ack),
+    (RefreshDocumentHighlights, Ack),
     (RefreshFoldingRanges, Ack),
     (RefreshDocumentSymbols, Ack),
     (ReloadBuffers, ReloadBuffersResponse),
@@ -418,6 +455,7 @@ request_messages!(
     (UpdateRepository, Ack),
     (RemoveRepository, Ack),
     (LspExtExpandMacro, LspExtExpandMacroResponse),
+    (LspExtExpandAbbreviation, LspExtExpandAbbreviationResponse),
     (LspExtOpenDocs, LspExtOpenDocsResponse),
     (LspExtRunnables, LspExtRunnablesResponse),
     (BlameBuffer, BlameBufferResponse),
@@ -427,6 +465,7 @@ request_messages!(
     (StopLanguageServers, Ack),
     (LspExtSwitchSourceHeader, LspExtSwitchSourceHeaderResponse),
     (LspExtGoToParentModule, LspExtGoToParentModuleResponse),
+    (ExecuteLspCommand, ExecuteLspCommandResponse),
     (LspExtCancelFlycheck, Ack),
     (LspExtRunFlycheck, Ack),
     (LspExtClearFlycheck, Ack),
@@ -438,6 +477,7 @@ request_messages!(
     (GetPermalinkToLine, GetPermalinkToLineResponse),
     (FlushBufferedMessages, Ack),
     (LanguageServerPromptRequest, LanguageServerPromptResponse),
+    (LanguageServerShowDocumentRequest, Ack),
     (GitGetBranches, GitBranchesResponse),
     (UpdateGitBranch, Ack),
     (ListToolchains, ListToolchainsResponse),
@@ -450,15 +490,11 @@ request_messages!(
     (InstallExtension, Ack),
     (RegisterBufferWithLanguageServers, Ack),
     (GitShow, GitCommitDetails),
-    (GitCreateCheckpoint, GitCreateCheckpointResponse),
     (
         GitCreateArchiveCheckpoint,
         GitCreateArchiveCheckpointResponse
     ),
-    (GitRestoreCheckpoint, Ack),
     (GitRestoreArchiveCheckpoint, Ack),
-    (GitCompareCheckpoints, GitCompareCheckpointsResponse),
-    (GitDiffCheckpoints, GitDiffCheckpointsResponse),
     (GitReset, Ack),
     (GitDeleteBranch, Ack),
     (GitCheckoutFiles, Ack),
@@ -489,8 +525,13 @@ request_messages!(
     (LoadCommitTemplate, LoadCommitTemplateResponse),
     (GetTreeDiff, GetTreeDiffResponse),
     (GitClone, GitCloneResponse),
-    (ToggleLspLogs, Ack),
     (GetDirectoryEnvironment, DirectoryEnvironment),
+    (GetTerminalShell, GetTerminalShellResponse),
+    (GetGlobalSkills, GetGlobalSkillsResponse),
+    (CreateGlobalSkill, CreateGlobalSkillResponse),
+    (TrashGlobalSkill, Ack),
+    (ResolveGlobalSkillPath, ResolveGlobalSkillPathResponse),
+    (ApplyGlobalSkillFileOperation, Ack),
     (GetProcesses, GetProcessesResponse),
     (RemoteStarted, Ack),
     (GitGetWorktrees, GitWorktreesResponse),
@@ -615,6 +656,7 @@ entity_messages!(
     RefreshCodeLens,
     RefreshDocumentColors,
     RefreshDocumentLinks,
+    RefreshDocumentHighlights,
     RefreshFoldingRanges,
     RefreshDocumentSymbols,
     ReloadBuffers,
@@ -644,10 +686,12 @@ entity_messages!(
     UpdateWorktreeSettings,
     UpdateUserSettings,
     LspExtExpandMacro,
+    LspExtExpandAbbreviation,
     LspExtOpenDocs,
     LspExtRunnables,
     LspExtSwitchSourceHeader,
     LspExtGoToParentModule,
+    ExecuteLspCommand,
     LspExtCancelFlycheck,
     LspExtRunFlycheck,
     LspExtClearFlycheck,
@@ -658,6 +702,7 @@ entity_messages!(
     GetFilePermalink,
     GetPermalinkToLine,
     LanguageServerPromptRequest,
+    LanguageServerShowDocumentRequest,
     GitGetBranches,
     UpdateGitBranch,
     ListToolchains,
@@ -669,10 +714,6 @@ entity_messages!(
     CancelLanguageServerWork,
     RegisterBufferWithLanguageServers,
     GitShow,
-    GitCreateCheckpoint,
-    GitRestoreCheckpoint,
-    GitCompareCheckpoints,
-    GitDiffCheckpoints,
     GitReset,
     GitDeleteBranch,
     GitCheckoutFiles,
@@ -681,6 +722,13 @@ entity_messages!(
     SetIndexText,
     ToggleLspLogs,
     GetDirectoryEnvironment,
+    GetTerminalShell,
+    GetGlobalSkills,
+    GlobalSkillsChanged,
+    CreateGlobalSkill,
+    TrashGlobalSkill,
+    ResolveGlobalSkillPath,
+    ApplyGlobalSkillFileOperation,
 
     Push,
     Fetch,
@@ -773,29 +821,22 @@ pub const MAX_WORKTREE_UPDATE_MAX_CHUNK_SIZE: usize = 256;
 
 pub fn split_worktree_update(mut message: UpdateWorktree) -> impl Iterator<Item = UpdateWorktree> {
     let mut done = false;
+    let mut updated_entries_iter = mem::take(&mut message.updated_entries).into_iter();
+    let mut removed_entries_iter = mem::take(&mut message.removed_entries).into_iter();
 
     iter::from_fn(move || {
         if done {
             return None;
         }
 
-        let updated_entries_chunk_size = cmp::min(
-            message.updated_entries.len(),
-            MAX_WORKTREE_UPDATE_MAX_CHUNK_SIZE,
-        );
-        let updated_entries: Vec<_> = message
-            .updated_entries
-            .drain(..updated_entries_chunk_size)
-            .collect();
-
-        let removed_entries_chunk_size = cmp::min(
-            message.removed_entries.len(),
-            MAX_WORKTREE_UPDATE_MAX_CHUNK_SIZE,
-        );
-        let removed_entries = message
-            .removed_entries
-            .drain(..removed_entries_chunk_size)
-            .collect();
+        let updated_entries = updated_entries_iter
+            .by_ref()
+            .take(MAX_WORKTREE_UPDATE_MAX_CHUNK_SIZE)
+            .collect::<Vec<_>>();
+        let removed_entries = removed_entries_iter
+            .by_ref()
+            .take(MAX_WORKTREE_UPDATE_MAX_CHUNK_SIZE)
+            .collect::<Vec<_>>();
 
         let mut updated_repositories = Vec::new();
         let mut limit = MAX_WORKTREE_UPDATE_MAX_CHUNK_SIZE;
@@ -825,8 +866,8 @@ pub fn split_worktree_update(mut message: UpdateWorktree) -> impl Iterator<Item 
             }
         }
 
-        done = message.updated_entries.is_empty()
-            && message.removed_entries.is_empty()
+        done = updated_entries_iter.as_slice().is_empty()
+            && removed_entries_iter.as_slice().is_empty()
             && message.updated_repositories.is_empty();
 
         let removed_repositories = if done {

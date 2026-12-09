@@ -5,12 +5,19 @@ publish.workspace = true
 edition.workspace = true
 license = "GPL-3.0-or-later"
 
+[features]
+test-support = []
+
 [dependencies]
 file_icons.workspace = true
 futures.workspace = true
 fuzzy.workspace = true
 gpui.workspace = true
+<<<<<<< 556f4d586efe8643d40bf11d791faec9f981efb8
 i18n.workspace = true
+=======
+menu.workspace = true
+>>>>>>> 6d74922f65403f631ba66c0a81caa19a42e97794
 picker.workspace = true
 project.workspace = true
 serde.workspace = true
@@ -20,8 +27,10 @@ util.workspace = true
 workspace.workspace = true
 
 [dev-dependencies]
+clock.workspace = true
 editor = {workspace = true, features = ["test-support"]}
 gpui = {workspace = true, features = ["test-support"]}
+rpc = {workspace = true, features = ["test-support"]}
 serde_json.workspace = true
 theme = {workspace = true, features = ["test-support"]}
 theme_settings.workspace = true
@@ -32,3 +41,4 @@ workspace = true
 
 [lib]
 path = "src/open_path_prompt.rs"
+doctest = false

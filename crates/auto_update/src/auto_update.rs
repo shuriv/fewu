@@ -3,7 +3,11 @@ use client::Client;
 use db::kvp::KeyValueStore;
 use futures_lite::StreamExt;
 use gpui::{
+<<<<<<< 556f4d586efe8643d40bf11d791faec9f981efb8
     App, AppContext as _, AsyncApp, BackgroundExecutor, Context, Entity, Global, PromptButton,
+=======
+    App, AppContext as _, AsyncApp, BackgroundExecutor, Context, Entity, EventEmitter, Global,
+>>>>>>> 6d74922f65403f631ba66c0a81caa19a42e97794
     Task, TaskExt, Window, actions,
 };
 use http_client::{HttpClient, HttpClientWithUrl};
@@ -33,6 +37,7 @@ use std::{
 };
 use util::command::new_command;
 use workspace::Workspace;
+pub use zed_actions::auto_update::Check;
 
 const SHOULD_SHOW_UPDATE_NOTIFICATION_KEY: &str = "auto-updater-should-show-updated-notification";
 
@@ -149,8 +154,6 @@ fn linux_rsync_install_hint() -> &'static str {
 actions!(
     auto_update,
     [
-        /// Checks for available updates.
-        Check,
         /// Dismisses the update error message.
         DismissMessage,
         /// Opens the release notes for the current version in a browser.
@@ -210,6 +213,11 @@ impl AutoUpdateStatus {
     pub fn is_updated(&self) -> bool {
         matches!(self, Self::Updated { .. })
     }
+}
+
+pub enum AutoUpdateEvent {
+    /// A manual check received a release response and found no newer version.
+    UpToDate,
 }
 
 pub struct AutoUpdater {
@@ -480,6 +488,8 @@ impl UpdateCheckType {
         self == Self::Manual
     }
 }
+
+impl EventEmitter<AutoUpdateEvent> for AutoUpdater {}
 
 impl AutoUpdater {
     pub fn get(cx: &mut App) -> Option<Entity<Self>> {
@@ -826,11 +836,15 @@ impl AutoUpdater {
 
         let Some(newer_version) = newer_version else {
             this.update(cx, |this, cx| {
-                let status = match previous_status {
+                this.status = match previous_status {
                     AutoUpdateStatus::Updated { .. } => previous_status,
-                    _ => AutoUpdateStatus::Idle,
+                    _ => {
+                        if this.update_check_type.is_manual() {
+                            cx.emit(AutoUpdateEvent::UpToDate);
+                        }
+                        AutoUpdateStatus::Idle
+                    }
                 };
-                this.status = status;
                 cx.notify();
             });
             return Ok(());

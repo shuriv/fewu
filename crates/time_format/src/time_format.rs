@@ -546,6 +546,8 @@ mod macos {
 
 #[cfg(target_os = "windows")]
 mod windows {
+    use std::sync::LazyLock;
+
     use windows::Globalization::DateTimeFormatting::DateTimeFormatter;
     use windows::Win32::Foundation::SYSTEMTIME;
     use windows::Win32::Globalization::{
@@ -554,7 +556,19 @@ mod windows {
     };
     use windows::core::{PCWSTR, w};
 
+    static TIME_FORMATTER: LazyLock<Option<DateTimeFormatter>> =
+        LazyLock::new(|| DateTimeFormatter::ShortTime().ok());
+    static DATE_FORMATTER: LazyLock<Option<DateTimeFormatter>> =
+        LazyLock::new(|| DateTimeFormatter::ShortDate().ok());
+    static MEDIUM_DATE_FORMATTER: LazyLock<Option<DateTimeFormatter>> = LazyLock::new(|| {
+        DateTimeFormatter::CreateDateTimeFormatter(windows::core::h!(
+            "month.abbreviated day year.full"
+        ))
+        .ok()
+    });
+
     pub fn format_time(timestamp: &time::OffsetDateTime) -> String {
+<<<<<<< 556f4d586efe8643d40bf11d791faec9f981efb8
         let chinese = super::uses_chinese_locale();
         let formatted = if chinese {
             format_chinese_time(timestamp)
@@ -585,15 +599,27 @@ mod windows {
             )
         };
         formatted.unwrap_or_else(|| super::format_naive_date(timestamp.date(), true))
+=======
+        format_with_formatter(TIME_FORMATTER.as_ref(), timestamp, true)
+    }
+
+    pub fn format_date(timestamp: &time::OffsetDateTime) -> String {
+        format_with_formatter(DATE_FORMATTER.as_ref(), timestamp, false)
+    }
+
+    pub fn format_date_medium(timestamp: &time::OffsetDateTime) -> String {
+        format_with_formatter(MEDIUM_DATE_FORMATTER.as_ref(), timestamp, false)
+>>>>>>> 6d74922f65403f631ba66c0a81caa19a42e97794
     }
 
     fn format_with_formatter(
-        formatter: windows::core::Result<DateTimeFormatter>,
+        formatter: Option<&DateTimeFormatter>,
         timestamp: &time::OffsetDateTime,
     ) -> Option<String> {
         formatter
-            .and_then(|formatter| formatter.Format(to_winrt_datetime(timestamp)))
+            .and_then(|formatter| formatter.Format(to_winrt_datetime(timestamp)).ok())
             .map(|hstring| hstring.to_string())
+<<<<<<< 556f4d586efe8643d40bf11d791faec9f981efb8
             .ok()
     }
 
@@ -649,6 +675,15 @@ mod windows {
             wSecond: u16::from(timestamp.second()),
             wMilliseconds: 0,
         })
+=======
+            .unwrap_or_else(|| {
+                if is_time {
+                    super::format_timestamp_naive_time(*timestamp, true)
+                } else {
+                    super::format_timestamp_naive_date(*timestamp, *timestamp, true)
+                }
+            })
+>>>>>>> 6d74922f65403f631ba66c0a81caa19a42e97794
     }
 
     fn to_winrt_datetime(timestamp: &time::OffsetDateTime) -> windows::Foundation::DateTime {

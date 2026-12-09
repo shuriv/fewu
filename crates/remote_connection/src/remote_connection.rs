@@ -246,7 +246,15 @@ impl RemoteConnectionModal {
             }
             RemoteConnectionOptions::Wsl(options) => (options.distro_name.clone(), None, true),
             #[cfg(feature = "test-support")]
+<<<<<<< 556f4d586efe8643d40bf11d791faec9f981efb8
             RemoteConnectionOptions::Mock(options) => (format!("mock-{}", options.id), None, false),
+=======
+            RemoteConnectionOptions::Mock(options) => {
+                (format!("mock-{}", options.id), None, false, false)
+            }
+            #[allow(unreachable_patterns)]
+            _ => unreachable!(),
+>>>>>>> 6d74922f65403f631ba66c0a81caa19a42e97794
         };
         Self {
             prompt: cx.new(|cx| {

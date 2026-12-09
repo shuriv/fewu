@@ -1,5 +1,9 @@
+<<<<<<< 556f4d586efe8643d40bf11d791faec9f981efb8
 use collections::{HashMap, HashSet};
 use command_palette;
+=======
+use collections::HashMap;
+>>>>>>> 6d74922f65403f631ba66c0a81caa19a42e97794
 use editor::{CompletionProvider, Editor};
 use fuzzy::StringMatchCandidate;
 use gpui::{Context, Entity, SharedString, Window};

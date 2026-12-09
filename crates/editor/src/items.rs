@@ -1,8 +1,14 @@
 use crate::{
     ActiveDebugLine, Anchor, Autoscroll, BufferSerialization, Capability, Editor, EditorEvent,
+<<<<<<< 556f4d586efe8643d40bf11d791faec9f981efb8
     EditorSettings, FormatTarget, MultiBuffer, MultiBufferSnapshot, NavigationData,
     SelectionEffects, ToPoint as _,
     display_map::HighlightKey,
+=======
+    EditorSettings, ExcerptRange, FormatTarget, MultiBuffer, MultiBufferSnapshot, NavigationData,
+    ReportEditorEvent, RowExt as _, SelectionEffects, ToPoint as _,
+    display_map::{HighlightKey, ToDisplayPoint},
+>>>>>>> 6d74922f65403f631ba66c0a81caa19a42e97794
     editor_settings::SeedQuerySetting,
     persistence::{EditorDb, EditorViewState, SerializedEditor},
     scroll::{ScrollAnchor, ScrollOffset},
@@ -17,7 +23,11 @@ use gpui::{
     AnyElement, App, AsyncWindowContext, Context, Entity, EntityId, EventEmitter, Font,
     IntoElement, ParentElement, Pixels, SharedString, Styled, Task, WeakEntity, Window,
 };
+<<<<<<< 556f4d586efe8643d40bf11d791faec9f981efb8
 use i18n::t;
+=======
+use itertools::Itertools as _;
+>>>>>>> 6d74922f65403f631ba66c0a81caa19a42e97794
 use language::{
     Bias, Buffer, BufferRow, CharKind, CharScopeContext, DiskState, HighlightedText, LocalFile,
     PLAIN_TEXT, Point,
@@ -26,8 +36,11 @@ use language::{
 use lsp::DiagnosticSeverity;
 use multi_buffer::{BufferOffset, MultiBufferOffset, MultiBufferRow, ToOffset as _};
 use project::{
-    File, Project, ProjectItem as _, ProjectPath, git_store::GitStore, lsp_store::FormatTrigger,
-    project_settings::ProjectSettings, search::SearchQuery,
+    File, Project, ProjectItem as _, ProjectPath,
+    git_store::GitStore,
+    lsp_store::{FormatTrigger, LanguageServerShowDocumentRequest},
+    project_settings::ProjectSettings,
+    search::SearchQuery,
 };
 use rope::TextSummary;
 use settings::Settings;
@@ -42,15 +55,27 @@ use std::{
 };
 use text::{BufferSnapshot, OffsetRangeExt, ToPoint as _};
 use ui::{IconDecorationKind, prelude::*};
+<<<<<<< 556f4d586efe8643d40bf11d791faec9f981efb8
 use util::{ResultExt, TryFutureExt, debug_panic, paths::PathExt};
 use workspace::item::{ItemSettings, SerializableItem, TabContentParams};
 use workspace::{
     ItemId, ItemNavHistory, ToolbarItemLocation, Workspace, WorkspaceId,
+=======
+use util::{
+    ResultExt, TryFutureExt, debug_panic,
+    paths::{PathExt, UrlExt as _},
+    rel_path::RelPath,
+};
+use workspace::item::{Dedup, ItemSettings, SerializableItem, TabContentParams};
+use workspace::{
+    CollaboratorId, ItemId, ItemNavHistory, OpenOptions, OpenVisible, ToolbarItemLocation, ViewId,
+    Workspace, WorkspaceId,
+>>>>>>> 6d74922f65403f631ba66c0a81caa19a42e97794
     invalid_item_view::InvalidItemView,
     item::{Item, ItemBufferKind, ItemEvent, ProjectItem, SaveOptions},
     searchable::{
         Direction, FilteredSearchRange, SearchEvent, SearchToken, SearchableItem,
-        SearchableItemHandle,
+        SearchableItemHandle, SelectSearchOptions,
     },
 };
 use workspace::{
@@ -95,6 +120,7 @@ impl Item for Editor {
             } else {
                 buffer.clip_point(data.cursor_position, Bias::Left)
             };
+            let destination_anchor = buffer.anchor_before(offset);
 
             let mut scroll_anchor = data.scroll_anchor;
             if !buffer.can_resolve(&scroll_anchor.anchor) {
@@ -105,12 +131,23 @@ impl Item for Editor {
 
             drop(buffer);
 
-            if newest_selection.head() == offset {
+            let was_folded = |cx: &mut Context<Self>| {
+                self.display_snapshot(cx)
+                    .folds_in_range(offset..offset)
+                    .next()
+                    .is_some()
+            };
+            let buffer_was_folded = |cx: &Context<Self>| {
+                destination_anchor
+                    .buffer_id()
+                    .is_some_and(|buffer_id| self.is_buffer_folded(buffer_id, cx))
+            };
+            if newest_selection.head() == offset && !was_folded(cx) && !buffer_was_folded(cx) {
                 false
             } else {
                 self.set_scroll_anchor(scroll_anchor, window, cx);
                 self.change_selections(
-                    SelectionEffects::default().nav_history(false),
+                    SelectionEffects::default().nav_history(false).unfold(),
                     window,
                     cx,
                     |s| s.select_ranges([offset..offset]),
@@ -211,15 +248,9 @@ impl Item for Editor {
         };
 
         let description = params.detail.and_then(|detail| {
-            let path = path_for_buffer(&self.buffer, detail, false, cx)?;
-            let description = path.trim();
-
-            if description.is_empty() {
-                return None;
-            }
-
+            let description = self.tab_description(detail, cx)?;
             Some(util::truncate_and_trailoff(
-                description,
+                &description,
                 params.max_title_len.unwrap_or(MAX_TAB_TITLE_LEN),
             ))
         });
@@ -234,6 +265,7 @@ impl Item for Editor {
 
         h_flex()
             .gap_1()
+            .when(!params.selected, |tab| tab.track_focus(&self.focus_handle))
             .when(params.truncate_title_middle, |this| {
                 this.w_full().min_w_0().overflow_hidden()
             })
@@ -335,23 +367,8 @@ impl Item for Editor {
         self.capability(cx)
     }
 
-    // Note: this mirrors the logic in `Editor::toggle_read_only`, but is reachable
-    // without relying on focus-based action dispatch.
-    fn toggle_read_only(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(buffer) = self.buffer.read(cx).as_singleton() {
-            buffer.update(cx, |buffer, cx| {
-                buffer.set_capability(
-                    match buffer.capability() {
-                        Capability::ReadWrite => Capability::Read,
-                        Capability::Read => Capability::ReadWrite,
-                        Capability::ReadOnly => Capability::ReadOnly,
-                    },
-                    cx,
-                );
-            });
-        }
-        cx.notify();
-        window.refresh();
+    fn read_only_toggle_buffer(&self, cx: &App) -> Option<Entity<Buffer>> {
+        self.buffer.read(cx).as_singleton()
     }
 
     fn has_deleted_file(&self, cx: &App) -> bool {
@@ -384,7 +401,18 @@ impl Item for Editor {
         if self.read_only(cx) {
             return Task::ready(Ok(()));
         }
+<<<<<<< 556f4d586efe8643d40bf11d791faec9f981efb8
         let buffers = self.buffer().clone().read(cx).all_buffers();
+=======
+        // Add meta data tracking # of auto saves
+        if options.autosave {
+            self.report_editor_event(ReportEditorEvent::Saved { auto_saved: true }, None, cx);
+        } else {
+            self.report_editor_event(ReportEditorEvent::Saved { auto_saved: false }, None, cx);
+        }
+
+        let buffers = self.buffer().read(cx).all_buffers();
+>>>>>>> 6d74922f65403f631ba66c0a81caa19a42e97794
         let buffers = buffers
             .into_iter()
             .map(|handle| handle.read(cx).base_buffer().unwrap_or(handle.clone()))
@@ -1075,6 +1103,17 @@ fn clip_ranges<'a>(
 impl EventEmitter<SearchEvent> for Editor {}
 
 impl Editor {
+    /// Panes keep increasing `detail` until tabs for files with the same name look different.
+    pub fn tab_description(&self, detail: usize, cx: &App) -> Option<SharedString> {
+        let path = path_for_buffer(&self.buffer, detail, false, cx)?;
+        let description = path.trim();
+        if description.is_empty() {
+            None
+        } else {
+            Some(description.to_string().into())
+        }
+    }
+
     pub fn update_restoration_data(
         &self,
         cx: &mut Context<Self>,
@@ -1220,7 +1259,25 @@ impl SearchableItem for Editor {
         }
 
         if let Some(range) = enabled {
-            let ranges = self.selections.disjoint_anchor_ranges().collect::<Vec<_>>();
+            let ranges = if self.selections.line_mode() {
+                let snapshot = self.display_snapshot(cx);
+                let buffer = snapshot.buffer_snapshot();
+                self.selections
+                    .all_adjusted(&snapshot)
+                    .into_iter()
+                    .map(|selection| selection.range())
+                    .coalesce(|previous, next| {
+                        if next.start <= previous.end {
+                            Ok(previous.start..previous.end.max(next.end))
+                        } else {
+                            Err((previous, next))
+                        }
+                    })
+                    .map(|line| buffer.anchor_before(line.start)..buffer.anchor_after(line.end))
+                    .collect::<Vec<_>>()
+            } else {
+                self.selections.disjoint_anchor_ranges().collect::<Vec<_>>()
+            };
 
             if ranges.iter().any(|s| s.start != s.end) {
                 self.set_search_within_ranges(&ranges, cx);
@@ -1557,12 +1614,18 @@ impl SearchableItem for Editor {
         self.expect_bounds_change = self.last_bounds;
     }
 
-    fn set_search_is_case_sensitive(
+    fn set_select_search_options(
         &mut self,
-        case_sensitive: Option<bool>,
+        select_search_options: Option<SelectSearchOptions>,
         _cx: &mut Context<Self>,
     ) {
-        self.select_next_is_case_sensitive = case_sensitive;
+        if self.select_next_options == select_search_options {
+            return;
+        }
+
+        self.select_next_options = select_search_options;
+        self.select_next_state = None;
+        self.select_prev_state = None;
     }
 }
 
@@ -1948,6 +2011,93 @@ fn compute_modified_ranges(
     merged
 }
 
+pub(crate) fn handle_lsp_show_document(
+    workspace: &mut Workspace,
+    request: &LanguageServerShowDocumentRequest,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+) -> Task<()> {
+    let request = request.clone();
+    if request.external {
+        cx.open_url(request.uri.as_str());
+        request.respond(true);
+        return Task::ready(());
+    }
+    let Ok(abs_path) = request.uri.to_file_path_ext(workspace.path_style(cx)) else {
+        log::error!(
+            "language server requested to show document with unsupported uri {}",
+            request.uri.as_str()
+        );
+        request.respond(false);
+        return Task::ready(());
+    };
+    let active_editor_id = workspace
+        .active_item_as::<Editor>(cx)
+        .map(|editor| editor.entity_id());
+    let open_task = workspace.open_abs_path(
+        abs_path,
+        OpenOptions {
+            visible: Some(OpenVisible::None),
+            focus: Some(request.take_focus),
+            ..OpenOptions::default()
+        },
+        window,
+        cx,
+    );
+    cx.spawn_in(window, async move |_, cx| {
+        let success = match open_task.await {
+            Ok(item) => match item.downcast::<Editor>().zip(request.selection) {
+                Some((editor, selection)) => editor
+                    .update_in(cx, |editor, window, cx| {
+                        let display_snapshot = editor.display_snapshot(cx);
+                        let buffer_snapshot = display_snapshot.buffer_snapshot();
+                        let range = language::range_from_lsp(selection);
+                        let start = buffer_snapshot.point_utf16_to_offset(
+                            buffer_snapshot.clip_point_utf16(range.start, Bias::Left),
+                        );
+                        let end = buffer_snapshot.point_utf16_to_offset(
+                            buffer_snapshot.clip_point_utf16(range.end, Bias::Left),
+                        );
+                        let target_on_screen = active_editor_id == Some(cx.entity_id())
+                            && editor.visible_line_count().is_some_and(|visible_lines| {
+                                let scroll_top = editor
+                                    .scroll_manager
+                                    .scroll_position(&display_snapshot, cx)
+                                    .y;
+                                let scroll_bottom = scroll_top + visible_lines;
+                                let start_row =
+                                    start.to_display_point(&display_snapshot).row().as_f64();
+                                let end_row =
+                                    end.to_display_point(&display_snapshot).row().as_f64();
+                                start_row >= scroll_top
+                                    && start_row < scroll_bottom
+                                    && end_row >= scroll_top
+                                    && end_row < scroll_bottom
+                            });
+                        let autoscroll = if target_on_screen {
+                            Autoscroll::fit()
+                        } else {
+                            Autoscroll::center()
+                        };
+                        editor.change_selections(
+                            SelectionEffects::scroll(autoscroll),
+                            window,
+                            cx,
+                            |selections| selections.select_ranges([start..end]),
+                        );
+                    })
+                    .is_ok(),
+                None => true,
+            },
+            Err(error) => {
+                log::error!("failed to show document for a language server: {error:#}");
+                false
+            }
+        };
+        request.respond(success);
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use crate::editor_tests::init_test;
@@ -1963,7 +2113,38 @@ mod tests {
     use serde_json::json;
     use std::path::{Path, PathBuf};
     use util::{path, paths::PathWithPosition, rel_path::RelPath};
+    use workspace::item::ItemHandle as _;
     use workspace::path_link::{OpenTarget, OpenTargetFoundBy};
+
+    #[gpui::test]
+    fn test_read_only_toggle_requires_singleton_buffer(cx: &mut gpui::TestAppContext) {
+        init_test(cx, |_| {});
+
+        let buffer = cx.new(|cx| Buffer::local("text", cx));
+        let (singleton_editor, cx) = cx.add_window_view({
+            let buffer = buffer.clone();
+            |window, cx| Editor::for_buffer(buffer, None, window, cx)
+        });
+        let multibuffer = cx.new(|_| MultiBuffer::new(Capability::ReadWrite));
+        let multibuffer_editor = cx.new_window_entity(|window, cx| {
+            Editor::for_multibuffer(multibuffer.clone(), None, window, cx)
+        });
+
+        cx.update(|window, cx| {
+            assert_eq!(
+                singleton_editor.read_only_toggle_buffer(cx).as_ref(),
+                Some(&buffer)
+            );
+            singleton_editor.toggle_read_only(window, cx);
+            assert_eq!(buffer.read(cx).capability(), Capability::Read);
+            singleton_editor.toggle_read_only(window, cx);
+            assert_eq!(buffer.read(cx).capability(), Capability::ReadWrite);
+
+            assert_eq!(multibuffer_editor.read_only_toggle_buffer(cx), None);
+            multibuffer_editor.toggle_read_only(window, cx);
+            assert_eq!(multibuffer.read(cx).capability(), Capability::ReadWrite);
+        });
+    }
 
     #[gpui::test]
     fn test_path_for_file(cx: &mut App) {

@@ -208,6 +208,45 @@ impl Onboarding {
     fn new(workspace: &Workspace, cx: &mut App) -> Entity<Self> {
         let font_family_cache = theme::FontFamilyCache::global(cx);
 
+<<<<<<< 556f4d586efe8643d40bf11d791faec9f981efb8
+=======
+        let installed_agents = cx
+            .global::<SettingsStore>()
+            .get::<AllAgentServersSettings>(None)
+            .clone();
+        let client = Client::global(cx);
+        let status = *client.status().borrow();
+        let plan = workspace.user_store().read(cx).plan();
+        let zed_agent_state = if status.is_signed_out()
+            || matches!(
+                status,
+                client::Status::AuthenticationError | client::Status::ConnectionError
+            ) {
+            "signed_out"
+        } else if status.is_signing_in() {
+            "signing_in"
+        } else {
+            match plan {
+                Some(Plan::ZedPro) => "pro",
+                Some(Plan::ZedProTrial) => "trial",
+                Some(Plan::ZedBusiness) => "business",
+                Some(Plan::ZedVip) => "vip",
+                Some(Plan::ZedStudent) => "student",
+                Some(Plan::ZedFree | Plan::DeltaTrial | Plan::DeltaPayAsYouGo) | None => "free",
+            }
+        };
+        let agents_installed = basics_page::FEATURED_AGENT_IDS
+            .iter()
+            .filter(|id| installed_agents.contains_key(**id))
+            .copied()
+            .collect::<Vec<_>>();
+        telemetry::event!(
+            "Welcome Agent Setup Viewed",
+            zed_agent = zed_agent_state,
+            agents_installed = agents_installed,
+        );
+
+>>>>>>> 6d74922f65403f631ba66c0a81caa19a42e97794
         cx.new(|cx| {
             cx.spawn(async move |this, cx| {
                 font_family_cache.prefetch(cx).await;
@@ -236,12 +275,22 @@ impl Onboarding {
     }
 }
 
+/// The pinned header and the scrolling body share this so they stay aligned.
+fn content_column() -> Div {
+    v_flex()
+        .min_w_0()
+        .max_w(rems_from_px(780_f32))
+        .w_full()
+        .mx_auto()
+        .px_12()
+}
+
 impl Render for Onboarding {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
+        v_flex()
             .image_cache(gpui::retain_all("onboarding-page"))
             .key_context({
-                let mut ctx = KeyContext::new_with_defaults();
+                let mut ctx = KeyContext::new_with_defaults(cx.platform_info().os);
                 ctx.add("Onboarding");
                 ctx.add("menu");
                 ctx
@@ -258,26 +307,22 @@ impl Render for Onboarding {
                 window.focus_prev(cx);
                 cx.notify();
             }))
-            .vertical_scrollbar_for(&self.scroll_handle, window, cx)
             .child(
-                div()
-                    .id("page-content")
-                    .size_full()
-                    .overflow_y_scroll()
+                content_column()
+                    .flex_none()
+                    .pt_12()
+                    .gap_6()
                     .child(
-                        v_flex()
-                            .min_w_0()
-                            .max_w(rems_from_px(780_f32))
+                        h_flex()
                             .w_full()
-                            .mx_auto()
-                            .p_12()
-                            .gap_6()
+                            .gap_4()
+                            .justify_between()
                             .child(
                                 h_flex()
-                                    .w_full()
                                     .gap_4()
-                                    .justify_between()
+                                    .child(Vector::square(VectorName::ZedLogo, rems(2.5)))
                                     .child(
+<<<<<<< 556f4d586efe8643d40bf11d791faec9f981efb8
                                         h_flex()
                                             .gap_4()
                                             .child(img("images/wu_icon.png").size(rems(2.5)).flex_none())
@@ -309,11 +354,53 @@ impl Render for Onboarding {
                                                 window.dispatch_action(Finish.boxed_clone(), cx);
                                             })
                                     }),
+=======
+                                        v_flex()
+                                            .child(
+                                                Headline::new("Welcome to Zed")
+                                                    .size(HeadlineSize::Small),
+                                            )
+                                            .child(
+                                                Label::new("The editor for what's next")
+                                                    .color(Color::Muted)
+                                                    .size(LabelSize::Small)
+                                                    .italic(),
+                                            ),
+                                    ),
+>>>>>>> 6d74922f65403f631ba66c0a81caa19a42e97794
                             )
-                            .child(Divider::horizontal().color(ui::DividerColor::BorderVariant))
-                            .child(self.render_page(cx)),
+                            .child({
+                                Button::new("finish_setup", "Finish Setup")
+                                    .style(ButtonStyle::Filled)
+                                    .size(ButtonSize::Medium)
+                                    .width(rems_from_px(200_f32))
+                                    .key_binding(KeyBinding::for_action_in(
+                                        &Finish,
+                                        &self.focus_handle,
+                                        cx,
+                                    ))
+                                    .on_click(|_, window, cx| {
+                                        window.dispatch_action(Finish.boxed_clone(), cx);
+                                    })
+                            }),
                     )
-                    .track_scroll(&self.scroll_handle),
+                    .child(Divider::horizontal().color(ui::DividerColor::BorderVariant)),
+            )
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
+                    .vertical_scrollbar_for(&self.scroll_handle, window, cx)
+                    .child(
+                        div()
+                            .id("page-content")
+                            .size_full()
+                            .overflow_y_scroll()
+                            .track_scroll(&self.scroll_handle)
+                            .child(content_column().pt_6().pb_12().child(self.render_page(cx))),
+                    ),
             )
     }
 }

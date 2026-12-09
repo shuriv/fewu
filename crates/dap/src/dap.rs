@@ -12,7 +12,6 @@ pub use dap_types::*;
 pub use registry::{DapLocator, DapRegistry};
 pub use task::DebugRequest;
 
-pub type ScopeId = u64;
 pub type VariableReference = u64;
 pub type StackFrameId = u64;
 
