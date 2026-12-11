@@ -8,6 +8,7 @@ use strum::{EnumIter, EnumString, IntoStaticStr};
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum IconName {
+    AgentAntigravity,
     AgentClaude,
     AgentCodex,
     AgentOpencode,
@@ -166,6 +167,7 @@ pub enum IconName {
     Gitea,
     Github,
     Gitlab,
+    GridBox,
     Hash,
     HistoryRerun,
     Image,

@@ -117,6 +117,7 @@ pub trait Harness: Send + Sync {
 }
 
 pub mod accounts;
+pub mod antigravity;
 mod catalog;
 mod catalog_failure;
 pub use catalog_failure::{CatalogFailure, CatalogFailureCode};
@@ -313,6 +314,7 @@ pub(crate) fn crash_message(
     }
 }
 
+pub use antigravity::AntigravityHarness;
 pub use claude::ClaudeHarness;
 pub use codex::CodexHarness;
 pub use opencode::OpencodeHarness;

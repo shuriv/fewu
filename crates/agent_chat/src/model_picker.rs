@@ -53,10 +53,14 @@ const FULL_LIST_HEIGHT: f32 = 216.;
 const FULL_TRAY_MAX_HEIGHT: f32 = 236.;
 const SKELETON_WIDTHS: [f32; 4] = [0.42, 0.58, 0.48, 0.66];
 const CLAUDE_BRAND: u32 = 0xD97757;
+const ANTIGRAVITY_BRAND: u32 = 0x4285F4;
 const EFFORT_OPTION_IDS: [&str; 3] = ["effort", "reasoning", "reasoning_effort"];
 
 pub(crate) fn agent_icon(kind: AgentKind) -> Icon {
     match kind {
+        AgentKind::Antigravity => {
+            Icon::new(IconName::AgentAntigravity).color(Color::Custom(rgb(ANTIGRAVITY_BRAND).into()))
+        }
         AgentKind::Claude => {
             Icon::new(IconName::AgentClaude).color(Color::Custom(rgb(CLAUDE_BRAND).into()))
         }
@@ -67,6 +71,7 @@ pub(crate) fn agent_icon(kind: AgentKind) -> Icon {
 
 fn agent_icon_name(kind: AgentKind) -> IconName {
     match kind {
+        AgentKind::Antigravity => IconName::AgentAntigravity,
         AgentKind::Claude => IconName::AgentClaude,
         AgentKind::Codex => IconName::AgentCodex,
         AgentKind::Opencode => IconName::AgentOpencode,
@@ -75,6 +80,7 @@ fn agent_icon_name(kind: AgentKind) -> IconName {
 
 fn brand_tint(kind: AgentKind) -> Option<Hsla> {
     match kind {
+        AgentKind::Antigravity => Some(rgb(ANTIGRAVITY_BRAND).into()),
         AgentKind::Claude => Some(rgb(CLAUDE_BRAND).into()),
         AgentKind::Codex | AgentKind::Opencode => None,
     }

@@ -1,6 +1,6 @@
 {
   "$schema": "wu://schemas/settings",
-  // The name of the Wu theme to use for the UI.
+  // The name of the fewu theme to use for the UI.
   //
   // `mode` is one of:
   // - "system": Use the theme that corresponds to the system's appearance
@@ -8,8 +8,8 @@
   // - "dark": Use the theme indicated by the "dark" field
   "theme": {
     "mode": "system",
-    "light": "Wu Light",
-    "dark": "Wu Dark",
+    "light": "Fewu Light",
+    "dark": "Fewu Dark",
   },
   "icon_theme": {
     "mode": "system",
@@ -132,12 +132,14 @@
     // "last_used" keeps the effort of your last chat with that agent.
     "default_effort": "last_used",
     "default_permission": {
+      "antigravity": "auto",
       "claude_code": "auto",
       "codex": "auto",
       "opencode": "auto",
     },
     // Agents shown in the new chat menu and in Continue Saved Chat.
     "agents": {
+      "antigravity": true,
       "claude_code": true,
       "codex": true,
       "opencode": true,

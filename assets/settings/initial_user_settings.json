@@ -1,17 +1,17 @@
-// Wu settings
+// fewu settings
 //
-// For information on how to configure Wu, see the Wu
-// documentation: https://zed.dev/docs/configuring-zed
+// For information on how to configure fewu, see the documentation:
+// https://github.com/shuriv/fewu#readme
 //
-// To see all of Wu's default settings without changing your
+// To see all of fewu's default settings without changing your
 // custom settings, run `wu: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
-  "ui_font_size": 16,
+  "ui_font_size": 15,
   "buffer_font_size": 15,
   "theme": {
     "mode": "system",
-    "light": "Wu Light",
-    "dark": "Wu Dark",
+    "light": "Fewu Light",
+    "dark": "Fewu Dark",
   },
 }

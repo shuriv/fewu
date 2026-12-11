@@ -23,6 +23,7 @@
   "git_panel": "Git 面板",
   "git_picker": "Git 选择器",
   "go_to_line": "转到行",
+  "grid_box": "Grid-Box",
   "highlights_tree_view": "高亮树视图",
   "icon_theme_selector": "图标主题选择器",
   "image_viewer": "图片查看器",
@@ -70,5 +71,5 @@
   "window": "窗口",
   "workspace": "工作区",
   "worktree_picker": "工作树选择器",
-  "wu": "Wu"
+  "wu": "fewu"
 }

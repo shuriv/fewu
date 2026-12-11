@@ -4690,7 +4690,6 @@ impl Render for Pane {
                 pane.child((self.render_tab_bar.clone())(self, window, cx))
             })
             .child({
-                let has_worktrees = project.read(cx).visible_worktrees(cx).next().is_some();
                 // main content
                 div()
                     .flex_1()
@@ -4726,7 +4725,7 @@ impl Render for Pane {
                                         }
                                     },
                                 ));
-                            if has_worktrees || !self.should_display_welcome_page {
+                            if !self.should_display_welcome_page || !self.in_center_group {
                                 placeholder
                             } else {
                                 if self.welcome_page.is_none() {

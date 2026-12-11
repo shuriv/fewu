@@ -1,8 +1,8 @@
 use agent_harness::{
-    AgentEvent, CancellationToken, ClaudeHarness, CodexHarness, DoneStatus, ExternalSession,
-    Harness, HarnessId, Model, OpencodeHarness, PermissionMode, ReasoningLevel, RunControls,
-    RunRequest, SkillRef, SlashCommand, SteerMessage, ToolCall, UserInputAnswer, UserInputQuestion,
-    usage::PlanUsage,
+    AgentEvent, AntigravityHarness, CancellationToken, ClaudeHarness, CodexHarness, DoneStatus,
+    ExternalSession, Harness, HarnessId, Model, OpencodeHarness, PermissionMode, ReasoningLevel,
+    RunControls, RunRequest, SkillRef, SlashCommand, SteerMessage, ToolCall, UserInputAnswer,
+    UserInputQuestion, usage::PlanUsage,
 };
 use anyhow::{Context as _, Result};
 use collections::{HashMap, HashSet};
@@ -164,6 +164,7 @@ fn truncate_output(text: String) -> String {
 impl AgentKind {
     pub(crate) fn harness_id(self) -> HarnessId {
         match self {
+            AgentKind::Antigravity => HarnessId::Antigravity,
             AgentKind::Claude => HarnessId::ClaudeCode,
             AgentKind::Codex => HarnessId::Codex,
             AgentKind::Opencode => HarnessId::Opencode,
@@ -172,6 +173,7 @@ impl AgentKind {
 
     fn new_harness(self) -> Arc<dyn Harness> {
         match self {
+            AgentKind::Antigravity => Arc::new(AntigravityHarness::new()),
             AgentKind::Claude => Arc::new(ClaudeHarness::new()),
             AgentKind::Codex => Arc::new(CodexHarness::new()),
             AgentKind::Opencode => Arc::new(OpencodeHarness::new()),

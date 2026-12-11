@@ -171,6 +171,10 @@
     "name": "切换显示隐藏文件",
     "description": "切换是否显示隐藏文件。"
   },
+  "project_panel::ToggleWebView": {
+    "name": "切换文件网图",
+    "description": "在左侧栏的经典文件树与 Obsidian 风格文件网图之间切换。"
+  },
   "project_panel::Trash": {
     "name": "移到废纸篓",
     "description": "将所选文件或文件夹移到系统废纸篓。"

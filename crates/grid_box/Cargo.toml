@@ -15,6 +15,7 @@ path = "src/grid_box.rs"
 collections.workspace = true
 db.workspace = true
 gpui.workspace = true
+i18n.workspace = true
 language.workspace = true
 project.workspace = true
 serde.workspace = true

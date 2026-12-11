@@ -22,7 +22,7 @@ use gpui_platform;
 use gpui_tokio::Tokio;
 use i18n::t;
 use language::LanguageRegistry;
-use onboarding::{FIRST_OPEN, show_onboarding_view};
+use onboarding::FIRST_OPEN;
 use project_panel::ProjectPanel;
 use remote::RemoteConnectionOptions;
 use reqwest_client::ReqwestClient;
@@ -74,7 +74,7 @@ fn build_application() -> Application {
 }
 
 fn files_not_created_on_launch(errors: HashMap<io::ErrorKind, Vec<&Path>>) {
-    let message = "Wu failed to launch";
+    let message = "fewu failed to launch";
     let error_details = errors
         .into_iter()
         .flat_map(|(kind, paths)| {
@@ -136,7 +136,7 @@ fn fail_to_open_window_async(e: anyhow::Error, cx: &mut AsyncApp) {
 
 fn fail_to_open_window(e: anyhow::Error, _cx: &mut App) {
     eprintln!(
-        "Wu failed to open a window: {e:?}. See https://zed.dev/docs/linux for troubleshooting steps."
+        "fewu failed to open a window: {e:?}. See https://github.com/shuriv/fewu for troubleshooting steps."
     );
     #[cfg(not(any(target_os = "linux", target_os = "freebsd")))]
     {
@@ -152,14 +152,14 @@ fn fail_to_open_window(e: anyhow::Error, _cx: &mut App) {
                 process::exit(1);
             };
 
-            let notification_id = "me.farshed.Oops";
+            let notification_id = "io.github.shuriv.fewu";
             proxy
                 .add_notification(
                     notification_id,
-                    Notification::new("Wu failed to launch")
+                    Notification::new("fewu failed to launch")
                         .body(Some(
                             format!(
-                                "{e:?}. See https://zed.dev/docs/linux for troubleshooting steps."
+                                "{e:?}. See https://github.com/shuriv/fewu for troubleshooting steps."
                             )
                             .as_str(),
                         ))
@@ -321,7 +321,7 @@ fn main() {
             client::os_info::os_name(),
             client::os_info::os_version(),
         );
-        println!("Wu System Specs (from CLI):\n{}", system_specs);
+        println!("fewu System Specs (from CLI):\n{}", system_specs);
         return;
     }
 
@@ -477,7 +477,7 @@ fn main() {
         handle_keymap_file_changes(user_keymap_file_rx, user_keymap_watcher, cx);
 
         let user_agent = format!(
-            "Wu/{} ({}; {})",
+            "fewu/{} ({}; {})",
             AppVersion::global(cx),
             std::env::consts::OS,
             std::env::consts::ARCH
@@ -616,6 +616,7 @@ fn main() {
 
         editor::init(cx);
         image_viewer::init(cx);
+        grid_box::init(cx);
         diagnostics::init(cx);
 
         workspace::init(app_state.clone(), cx);
@@ -1253,11 +1254,11 @@ pub(crate) async fn restore_or_create_workspace(
                     |workspace, window, cx| {
                         let restore_on_startup =
                             WorkspaceSettings::get_global(cx).restore_on_startup;
-                        match restore_on_startup {
-                            workspace::RestoreOnStartupBehavior::Launchpad => {}
-                            _ => {
-                                Editor::new_file(workspace, &Default::default(), window, cx);
-                            }
+                        if matches!(
+                            restore_on_startup,
+                            workspace::RestoreOnStartupBehavior::EmptyTab
+                        ) {
+                            Editor::new_file(workspace, &Default::default(), window, cx);
                         }
                     },
                 )
@@ -1265,7 +1266,18 @@ pub(crate) async fn restore_or_create_workspace(
             .await?;
         }
     } else if matches!(kvp.read_kvp(FIRST_OPEN), Ok(None)) {
-        cx.update(|cx| show_onboarding_view(app_state, cx)).await?;
+        cx.update(|cx| {
+            let kvp_store = kvp.clone();
+            cx.background_spawn(async move {
+                kvp_store
+                    .write_kvp(FIRST_OPEN.to_string(), "true".to_string())
+                    .await
+                    .log_err();
+            })
+            .detach();
+            workspace::open_new(Default::default(), app_state, cx, |_, _, _| {})
+        })
+        .await?;
     } else {
         cx.update(|cx| {
             workspace::open_new(
@@ -1274,11 +1286,11 @@ pub(crate) async fn restore_or_create_workspace(
                 cx,
                 |workspace, window, cx| {
                     let restore_on_startup = WorkspaceSettings::get_global(cx).restore_on_startup;
-                    match restore_on_startup {
-                        workspace::RestoreOnStartupBehavior::Launchpad => {}
-                        _ => {
-                            Editor::new_file(workspace, &Default::default(), window, cx);
-                        }
+                    if matches!(
+                        restore_on_startup,
+                        workspace::RestoreOnStartupBehavior::EmptyTab
+                    ) {
+                        Editor::new_file(workspace, &Default::default(), window, cx);
                     }
                 },
             )

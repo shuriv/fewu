@@ -125,12 +125,13 @@ impl RenderOnce for Tab {
             .children(self.children);
 
         self.div
+            .relative()
             .group("")
             .flex()
             .flex_none()
             .items_center()
             .h(TAB_HEIGHT)
-            .px(px(4.))
+            .px(px(5.))
             .gap(px(3.))
             .rounded(px(6.))
             .text_color(text_color)
@@ -138,6 +139,8 @@ impl RenderOnce for Tab {
             .map(|this| {
                 if self.selected {
                     this.bg(selected_background)
+                        .border_1()
+                        .border_color(colors.border_variant)
                 } else {
                     this.hover(|style| style.bg(hover_background))
                 }
@@ -145,6 +148,18 @@ impl RenderOnce for Tab {
             .map(|this| match self.close_side {
                 TabCloseSide::End => this.child(content).child(slot),
                 TabCloseSide::Start => this.child(slot).child(content),
+            })
+            .when(self.selected, |this| {
+                this.child(
+                    div()
+                        .absolute()
+                        .bottom(px(0.))
+                        .left(px(8.))
+                        .right(px(8.))
+                        .h(px(2.))
+                        .rounded_full()
+                        .bg(colors.text_accent),
+                )
             })
     }
 }

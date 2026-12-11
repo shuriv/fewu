@@ -503,7 +503,15 @@ pub fn initialize_workspace(app_state: Arc<AppState>, cx: &mut App) {
         let line_ending_indicator =
             cx.new(|_| line_ending_selector::LineEndingIndicator::default());
         let git_blame_status = cx.new(|_| git_ui::GitBlameStatus::default());
-        let memory_footprint = cx.new(workspace::MemoryFootprintItem::new);
+        let lsp_store_for_memory = workspace.project().read(cx).lsp_store();
+        let workspace_handle_for_memory = workspace.weak_handle();
+        let memory_footprint = cx.new(|cx| {
+            workspace::MemoryFootprintItem::with_workspace(
+                workspace_handle_for_memory,
+                lsp_store_for_memory,
+                cx,
+            )
+        });
         workspace.status_bar().update(cx, |status_bar, cx| {
             status_bar.add_left_item(lsp_button, window, cx);
             status_bar.add_left_item(diagnostic_summary, window, cx);
@@ -604,7 +612,7 @@ fn show_software_emulation_warning_if_needed(
             )
         };
         let message = t!(
-            "Wu uses {graphics_api} for rendering and requires a compatible GPU.\n\nCurrently you are using a software emulated GPU ({device_name}) which\nwill result in awful performance.\n\nFor troubleshooting see: {docs_url}\nSet ZED_ALLOW_EMULATED_GPU=1 env var to permanently override.",
+            "fewu uses {graphics_api} for rendering and requires a compatible GPU.\n\nCurrently you are using a software emulated GPU ({device_name}) which\nwill result in awful performance.\n\nFor troubleshooting see: {docs_url}\nSet ZED_ALLOW_EMULATED_GPU=1 env var to permanently override.",
             graphics_api = graphics_api,
             device_name = specs.device_name,
             docs_url = docs_url
@@ -1239,6 +1247,7 @@ fn open_about_window(cx: &mut App) {
         copy_entry: NavigableEntry,
         app_icon: Arc<Image>,
         message: SharedString,
+        platform: SharedString,
         commit: Option<SharedString>,
         full_version: SharedString,
     }
@@ -1251,11 +1260,13 @@ fn open_about_window(cx: &mut App) {
             let version = env!("CARGO_PKG_VERSION");
 
             let debug = if cfg!(debug_assertions) {
-                "(debug)"
+                " (debug)"
             } else {
                 ""
             };
-            let message: SharedString = format!("{release_channel_name} {version} {debug}").into();
+            let message: SharedString = format!("{release_channel_name} {version}{debug}").into();
+            let platform: SharedString =
+                format!("{} · {}", std::env::consts::OS, std::env::consts::ARCH).into();
             let commit = AppCommitSha::try_global(cx)
                 .map(|sha| sha.full())
                 .filter(|commit| !commit.is_empty())
@@ -1267,6 +1278,7 @@ fn open_about_window(cx: &mut App) {
                 copy_entry: NavigableEntry::focusable(cx),
                 app_icon: about_window_icon(release_channel),
                 message,
+                platform,
                 commit,
                 full_version,
             }
@@ -1276,11 +1288,14 @@ fn open_about_window(cx: &mut App) {
             let content = match self.commit.as_ref() {
                 Some(commit) => {
                     format!(
-                        "{}\nCommit: {}\nVersion: {}",
-                        self.message, commit, self.full_version
+                        "{}\nPlatform: {}\nCommit: {}\nVersion: {}",
+                        self.message, self.platform, commit, self.full_version
                     )
                 }
-                None => format!("{}\nVersion: {}", self.message, self.full_version),
+                None => format!(
+                    "{}\nPlatform: {}\nVersion: {}",
+                    self.message, self.platform, self.full_version
+                ),
             };
             cx.write_to_clipboard(ClipboardItem::new_string(content));
             window.remove_window();
@@ -1315,6 +1330,12 @@ fn open_about_window(cx: &mut App) {
                             .items_center()
                             .child(img(self.app_icon.clone()).size_16().flex_none())
                             .child(Headline::new(self.message.clone()))
+                            .child(
+                                Label::new(self.platform.clone())
+                                    .buffer_font(cx)
+                                    .color(Color::Muted)
+                                    .size(LabelSize::XSmall),
+                            )
                             .when_some(self.commit.clone(), |this, commit| {
                                 this.child(
                                     Label::new(t!("Commit"))
@@ -1403,13 +1424,13 @@ fn open_about_window(cx: &mut App) {
 
     let window_size = Size {
         width: px(440.),
-        height: px(300.),
+        height: px(328.),
     };
 
     cx.open_window(
         WindowOptions {
             titlebar: Some(TitlebarOptions {
-                title: Some(t!("About Wu")),
+                title: Some(t!("About fewu")),
                 appears_transparent: true,
                 traffic_light_position: Some(point(px(12.), px(12.))),
             }),

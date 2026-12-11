@@ -274,7 +274,9 @@ pub fn permission_label(mode: crate::PermissionMode, harness: crate::HarnessId) 
         PermissionMode::ApproveForMe => t!("Approve for me"),
         PermissionMode::FullAccess => match harness {
             crate::HarnessId::ClaudeCode => t!("Bypass"),
-            crate::HarnessId::Codex | crate::HarnessId::Opencode => t!("Full access"),
+            crate::HarnessId::Antigravity
+            | crate::HarnessId::Codex
+            | crate::HarnessId::Opencode => t!("Full access"),
         },
     }
 }
@@ -287,6 +289,9 @@ pub fn permission_description(
     match (mode, harness) {
         (PermissionMode::Ask, _) => t!("Asks before commands and file edits"),
         (PermissionMode::AcceptEdits, _) => t!("Edits files freely, asks before commands"),
+        (PermissionMode::Auto, HarnessId::Antigravity) => {
+            t!("Edits workspace files smoothly with Antigravity safety rules")
+        }
         (PermissionMode::Auto, HarnessId::ClaudeCode) => {
             t!("Approves routine actions, asks about risky ones")
         }
@@ -299,6 +304,9 @@ pub fn permission_description(
         (PermissionMode::DontAsk, _) => t!("Never asks, denies anything not already allowed"),
         (PermissionMode::ReadOnly, _) => t!("Reads files, asks before changing anything"),
         (PermissionMode::ApproveForMe, _) => t!("An automatic reviewer answers approval requests"),
+        (PermissionMode::FullAccess, HarnessId::Antigravity) => {
+            t!("Skips Antigravity permission prompts (--dangerously-skip-permissions)")
+        }
         (PermissionMode::FullAccess, HarnessId::ClaudeCode) => t!("Skips every permission check"),
         (PermissionMode::FullAccess, HarnessId::Codex) => t!("No sandbox and no approval requests"),
         (PermissionMode::FullAccess, HarnessId::Opencode) => t!("Never asks for permission"),

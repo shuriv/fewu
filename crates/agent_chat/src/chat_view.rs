@@ -2685,23 +2685,37 @@ pub(crate) fn code_font(cx: &App) -> Font {
 }
 
 fn expand_token(token: &str, cwd: &std::path::Path) -> String {
-    let Some((kind, path)) = grid_box::skeleton::parse_compressor_token(token) else {
-        return token.to_string();
+    let trimmed = token.trim_end_matches(|character: char| {
+        matches!(character, ',' | '.' | ';' | ')' | ']' | '?' | '!')
+    });
+    let suffix = &token[trimmed.len()..];
+
+    let try_expand = |candidate_token: &str| -> Option<String> {
+        let (kind, path) = grid_box::skeleton::parse_compressor_token(candidate_token)?;
+        let normalized = path.replace('/', std::path::MAIN_SEPARATOR_STR);
+        let candidate = std::path::PathBuf::from(&normalized);
+        let absolute = if candidate.is_absolute() {
+            candidate
+        } else {
+            cwd.join(candidate)
+        };
+        let content = match kind {
+            "skeleton" => grid_box::skeleton::skeleton_for_file(&absolute),
+            "subgraph" => grid_box::skeleton::subgraph_for_file(&absolute),
+            _ => None,
+        }?;
+        Some(format!("```\n{content}\n```"))
     };
-    let absolute = if std::path::Path::new(path).is_absolute() {
-        std::path::PathBuf::from(path)
-    } else {
-        cwd.join(path)
-    };
-    let expanded = match kind {
-        "skeleton" => grid_box::skeleton::skeleton_for_file(&absolute),
-        "subgraph" => grid_box::skeleton::subgraph_for_file(&absolute),
-        _ => None,
-    };
-    match expanded {
-        Some(content) => format!("```\n{content}\n```"),
-        None => token.to_string(),
+
+    if !suffix.is_empty() {
+        if let Some(expanded) = try_expand(trimmed) {
+            return format!("{expanded}{suffix}");
+        }
     }
+    if let Some(expanded) = try_expand(token) {
+        return expanded;
+    }
+    token.to_string()
 }
 
 fn code_text_style(cx: &App) -> TextStyleRefinement {
@@ -4394,5 +4408,80 @@ mod tests {
                 Some(Entry::User { text, .. }) if text.as_ref() == "/nothing-like-this"
             ))
         });
+    }
+
+    #[test]
+    fn expand_token_handles_skeleton_and_trailing_punctuation() {
+        let dir = tempfile::tempdir().expect("temporary directory");
+        let src_dir = dir.path().join("src");
+        std::fs::create_dir_all(&src_dir).expect("create src directory");
+        std::fs::write(
+            src_dir.join("main.rs"),
+            "pub fn boot(port: u16) {\n    let a = port + 1;\n    println!(\"{a}\");\n}\n",
+        )
+        .expect("write main.rs");
+
+        let expanded = expand_token("@skeleton:src/main.rs.", dir.path());
+        assert!(expanded.starts_with("```\n// skeleton:"));
+        assert!(expanded.contains("pub fn boot(port: u16) { /* ... */ }"));
+        assert!(expanded.ends_with("```."));
+
+        let missing = expand_token("@skeleton:src/missing.rs,", dir.path());
+        assert_eq!(missing, "@skeleton:src/missing.rs,");
+    }
+
+    #[gpui::test]
+    async fn compressor_preset_autocomplete_flows_into_file_picker(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            workspace::AppState::test(cx);
+            editor::init(cx);
+        });
+        bind_composer_keys(cx);
+        let directory = tempfile::tempdir().expect("temporary directory");
+        let store = new_store(directory.path(), cx);
+        store.update(cx, |store, _| store.skip_plan_usage());
+        let fs = FakeFs::new(cx.executor());
+        fs.insert_tree(
+            "/proj",
+            serde_json::json!({ "src": { "main.rs": "", "lib.rs": "" }, "README.md": "" }),
+        )
+        .await;
+        let project = project::Project::test(fs, [std::path::Path::new("/proj")], cx).await;
+        let session = store.update(cx, |store, cx| {
+            store.create_session(AgentKind::Claude, "/proj".into(), cx)
+        });
+        let (view, cx) = cx.add_window_view(|window, cx| {
+            ChatView::new(
+                session.clone(),
+                store.clone(),
+                project,
+                WeakEntity::new_invalid(),
+                window,
+                cx,
+            )
+        });
+        view.update_in(cx, |view, window, cx| {
+            window.focus(&view.composer.focus_handle(cx), cx)
+        });
+
+        cx.simulate_input("review @sk");
+        cx.run_until_parked();
+        assert_eq!(matches(&view, cx), ["@skeleton:"]);
+
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert_eq!(composer_text(&view, cx), "review @skeleton:");
+        assert!(
+            matches(&view, cx)
+                .iter()
+                .all(|name| name.starts_with("@skeleton:"))
+        );
+
+        cx.simulate_input("mai");
+        cx.run_until_parked();
+        assert_eq!(matches(&view, cx), ["@skeleton:main.rs"]);
+
+        cx.simulate_keystrokes("enter");
+        assert_eq!(composer_text(&view, cx), "review @skeleton:src/main.rs ");
     }
 }

@@ -153,6 +153,7 @@ pub struct TitleBar {
     _subscriptions: Vec<Subscription>,
     banner: Option<Entity<OnboardingBanner>>,
     update_version: Entity<UpdateVersion>,
+    studio_popover_handle: ui::PopoverMenuHandle<workspace::studio_customizer::StudioCustomizerView>,
 }
 
 impl Render for TitleBar {
@@ -295,6 +296,9 @@ impl Render for TitleBar {
                 .pr_1()
                 .gap_1()
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .child(self.render_grid_box_button(cx))
+                .child(self.render_studio_button(cx))
+                .child(self.render_zen_button(cx))
                 .child(self.update_version.clone())
                 .into_any_element(),
         );
@@ -388,6 +392,7 @@ impl TitleBar {
             ));
         }
         subscriptions.push(cx.observe_button_layout_changed(window, |_, _, cx| cx.notify()));
+        subscriptions.push(cx.observe_global::<settings::SettingsStore>(|_, cx| cx.notify()));
         if let Some(trusted_worktrees) = TrustedWorktrees::try_get_global(cx) {
             subscriptions.push(cx.subscribe(&trusted_worktrees, |_, _, _, cx| {
                 cx.notify();
@@ -414,6 +419,7 @@ impl TitleBar {
             _subscriptions: subscriptions,
             banner,
             update_version,
+            studio_popover_handle: ui::PopoverMenuHandle::default(),
         }
     }
 
@@ -582,6 +588,107 @@ impl TitleBar {
                 .anchor(gpui::Anchor::TopLeft)
                 .into_any_element(),
         )
+    }
+
+    fn render_grid_box_button(&self, cx: &App) -> impl IntoElement {
+        let workspace = self.workspace.clone();
+        let is_active = workspace
+            .upgrade()
+            .and_then(|ws| ws.read(cx).active_item(cx))
+            .is_some_and(|item| {
+                let title = item.tab_content_text(0, cx);
+                title == "File Web" || title == "Grid-Box"
+            });
+
+        Button::new("titlebar-grid-box", t!("Web"))
+            .label_size(LabelSize::Small)
+            .style(if is_active {
+                ButtonStyle::Tinted(TintColor::Accent)
+            } else {
+                ButtonStyle::Subtle
+            })
+            .color(if is_active {
+                Color::Accent
+            } else {
+                Color::Muted
+            })
+            .start_icon(
+                Icon::new(IconName::GridBox)
+                    .size(IconSize::XSmall)
+                    .color(if is_active {
+                        Color::Accent
+                    } else {
+                        Color::Muted
+                    }),
+            )
+            .tooltip(move |_window, cx| {
+                Tooltip::with_meta(
+                    t!("Toggle Sidebar File Web"),
+                    None,
+                    t!("Shift-click to open full canvas tab"),
+                    cx,
+                )
+            })
+            .on_click(|event, window, cx| {
+                let action_name = if event.modifiers().shift {
+                    "grid_box::ToggleGridBox"
+                } else {
+                    "project_panel::ToggleWebView"
+                };
+                if let Ok(action) = cx.build_action(action_name, None) {
+                    window.dispatch_action(action, cx);
+                } else if let Ok(fallback) = cx.build_action("grid_box::ToggleGridBox", None) {
+                    window.dispatch_action(fallback, cx);
+                }
+            })
+    }
+
+    fn render_studio_button(&self, cx: &App) -> impl IntoElement {
+        let accent = cx.theme().colors().text_accent;
+        ui::PopoverMenu::new("titlebar-studio-customizer")
+            .anchor(gpui::Anchor::TopRight)
+            .with_handle(self.studio_popover_handle.clone())
+            .menu(|_window, cx| {
+                Some(cx.new(workspace::studio_customizer::StudioCustomizerView::new))
+            })
+            .trigger_with_tooltip(
+                Button::new("titlebar-studio-btn", t!("Studio"))
+                    .label_size(LabelSize::Small)
+                    .style(ButtonStyle::Subtle)
+                    .color(Color::Muted)
+                    .start_icon(
+                        Icon::new(IconName::Circle)
+                            .size(IconSize::Indicator)
+                            .color(Color::Custom(accent)),
+                    ),
+                Tooltip::text(t!("Customize theme, accent, density & LSP")),
+            )
+    }
+
+    fn render_zen_button(&self, cx: &App) -> impl IntoElement {
+        let all_docks_closed = self.workspace.upgrade().is_some_and(|ws| {
+            let ws = ws.read(cx);
+            !ws.left_dock().read(cx).is_open()
+                && !ws.right_dock().read(cx).is_open()
+                && !ws.bottom_dock().read(cx).is_open()
+        });
+
+        IconButton::new(
+            "titlebar-zen-mode",
+            if all_docks_closed {
+                IconName::Minimize
+            } else {
+                IconName::Maximize
+            },
+        )
+        .icon_size(IconSize::XSmall)
+        .toggle_state(all_docks_closed)
+        .tooltip(move |_window, cx| {
+            Tooltip::for_action(t!("Toggle Focus / Zen Mode"), &workspace::ToggleAllDocks, cx)
+        })
+        .on_click(|_, window, cx| {
+            window.dispatch_action(Box::new(workspace::ToggleAllDocks), cx);
+        })
     }
 
     pub fn render_restricted_mode(&self, cx: &mut Context<Self>) -> Option<AnyElement> {

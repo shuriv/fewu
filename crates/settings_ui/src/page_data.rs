@@ -112,7 +112,7 @@ fn general_page(cx: &App) -> SettingsPage {
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Accessible Mode"),
                 description: n!(
-                    "Optimize Wu's interface for assistive technology such as screen readers. When enabled, otherwise-collapsed controls stay expanded and keyboard-reachable."
+                    "Optimize fewu's interface for assistive technology such as screen readers. When enabled, otherwise-collapsed controls stay expanded and keyboard-reachable."
                 ),
                 field: Box::new(SettingField {
                     json_path: Some("accessible_mode"),
@@ -243,7 +243,7 @@ fn general_page(cx: &App) -> SettingsPage {
             }),
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Reveal If Open"),
-                description: n!("When enabled, Wu will prefer already-open buffers."),
+                description: n!("When enabled, fewu will prefer already-open buffers."),
                 field: Box::new(SettingField {
                     json_path: Some("reveal_if_open"),
                     pick: |settings_content| settings_content.workspace.reveal_if_open.as_ref(),
@@ -280,7 +280,7 @@ fn general_page(cx: &App) -> SettingsPage {
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Trust All Projects By Default"),
                 description: n!(
-                    "When opening Wu, avoid Restricted Mode by auto-trusting all projects, enabling use of all features without having to give permission to each new project."
+                    "When opening fewu, avoid Restricted Mode by auto-trusting all projects, enabling use of all features without having to give permission to each new project."
                 ),
                 field: Box::new(SettingField {
                     json_path: Some("session.trust_all_projects"),
@@ -329,7 +329,7 @@ fn general_page(cx: &App) -> SettingsPage {
             }),
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Restore On Startup"),
-                description: n!("What to restore from the previous session when opening Wu."),
+                description: n!("What to restore from the previous session when opening fewu."),
                 field: Box::new(SettingField {
                     json_path: Some("restore_on_startup"),
                     pick: |settings_content| settings_content.workspace.restore_on_startup.as_ref(),
@@ -405,7 +405,7 @@ fn appearance_page() -> SettingsPage {
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Interface Language"),
                 description: n!(
-                    "The language of Wu's menus, panels and settings. Some parts update after you reopen them or restart Wu."
+                    "The language of fewu's menus, panels and settings. Some parts update after you reopen them or restart fewu."
                 ),
                 field: Box::new(SettingField {
                     json_path: Some("ui_language"),
@@ -613,7 +613,7 @@ fn appearance_page() -> SettingsPage {
                     files: USER,
                     title: n!("Icon Theme"),
                     description: n!(
-                        "The custom set of icons Wu will associate with files and directories."
+                        "The custom set of icons fewu will associate with files and directories."
                     ),
                     field: Box::new(SettingField {
                             json_path: Some("icon_theme$"),
@@ -2970,11 +2970,60 @@ fn languages_and_tools_page(cx: &App) -> SettingsPage {
             .collect()
     }
 
+    fn lsp_governor_section() -> [SettingsPageItem; 3] {
+        [
+            SettingsPageItem::SectionHeader(n!("Language Server Governor")),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: n!("LSP Activation Mode"),
+                description: n!(
+                    "Controls when language servers start and whether idle servers automatically shut down to save RAM."
+                ),
+                field: Box::new(SettingField {
+                    json_path: Some("global_lsp_settings.lsp_activation"),
+                    pick: |settings_content| {
+                        settings_content
+                            .global_lsp_settings
+                            .as_ref()?
+                            .lsp_activation
+                            .as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        settings_content
+                            .global_lsp_settings
+                            .get_or_insert_default()
+                            .lsp_activation = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: n!("Show LSP Button"),
+                description: n!("Show the language server status and governor button in the status bar."),
+                field: Box::new(SettingField {
+                    json_path: Some("global_lsp_settings.button"),
+                    pick: |settings_content| {
+                        settings_content.global_lsp_settings.as_ref()?.button.as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        settings_content
+                            .global_lsp_settings
+                            .get_or_insert_default()
+                            .button = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+        ]
+    }
+
     SettingsPage {
         title: n!("Languages & Tools"),
         items: {
             concat_sections!(
                 non_editor_language_settings_data(),
+                lsp_governor_section(),
                 file_types_section(),
                 diagnostics_section(),
                 inline_diagnostics_section(),
@@ -3248,7 +3297,7 @@ fn search_and_files_page() -> SettingsPage {
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("File Scan Exclusions"),
                 description: n!(
-                    "Files or globs of files that will be excluded by Wu entirely. They will be skipped during file scans, file searches, and not be displayed in the project file tree. Takes precedence over \"File Scan Inclusions\""
+                    "Files or globs of files that will be excluded by fewu entirely. They will be skipped during file scans, file searches, and not be displayed in the project file tree. Takes precedence over \"File Scan Inclusions\""
                 ),
                 field: Box::new(
                     SettingField {
@@ -3272,7 +3321,7 @@ fn search_and_files_page() -> SettingsPage {
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("File Scan Inclusions"),
                 description: n!(
-                    "Files or globs of files that will be included by Wu, even when ignored by git. This is useful for files that are not tracked by git, but are still important to your project. Note that globs that are overly broad can slow down Wu's file scanning. \"File Scan Exclusions\" takes precedence over these inclusions"
+                    "Files or globs of files that will be included by fewu, even when ignored by git. This is useful for files that are not tracked by git, but are still important to your project. Note that globs that are overly broad can slow down fewu's file scanning. \"File Scan Exclusions\" takes precedence over these inclusions"
                 ),
                 field: Box::new(
                     SettingField {
@@ -3422,7 +3471,7 @@ fn window_and_layout_page() -> SettingsPage {
         ]
     }
 
-    fn status_bar_section() -> [SettingsPageItem; 10] {
+    fn status_bar_section() -> [SettingsPageItem; 11] {
         [
             SettingsPageItem::SectionHeader(n!("Status Bar")),
             SettingsPageItem::SettingItem(SettingItem {
@@ -3587,6 +3636,30 @@ fn window_and_layout_page() -> SettingsPage {
                             .status_bar
                             .get_or_insert_default()
                             .show_active_file = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: n!("Memory Footprint Button"),
+                description: n!(
+                    "Show the live editor and child process RAM monitor pill in the status bar."
+                ),
+                field: Box::new(SettingField {
+                    json_path: Some("status_bar.memory_footprint_button"),
+                    pick: |settings_content| {
+                        settings_content
+                            .status_bar
+                            .as_ref()?
+                            .memory_footprint_button
+                            .as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        settings_content
+                            .status_bar
+                            .get_or_insert_default()
+                            .memory_footprint_button = value;
                     },
                 }),
                 metadata: None,
@@ -4371,7 +4444,7 @@ fn window_and_layout_page() -> SettingsPage {
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Window Decorations"),
                 description: n!(
-                    "(Linux only) whether Wu or your compositor should draw window decorations."
+                    "(Linux only) whether fewu or your compositor should draw window decorations."
                 ),
                 field: Box::new(SettingField {
                     json_path: Some("window_decorations"),
@@ -5931,7 +6004,7 @@ fn debugger_page() -> SettingsPage {
             }),
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Save Breakpoints"),
-                description: n!("Whether breakpoints should be reused across Wu sessions."),
+                description: n!("Whether breakpoints should be reused across fewu sessions."),
                 field: Box::new(SettingField {
                     json_path: Some("debugger.save_breakpoints"),
                     pick: |settings_content| {
@@ -5968,7 +6041,7 @@ fn debugger_page() -> SettingsPage {
             }),
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Log DAP Communications"),
-                description: n!("Whether to log messages between active debug adapters and Wu."),
+                description: n!("Whether to log messages between active debug adapters and fewu."),
                 field: Box::new(SettingField {
                     json_path: Some("debugger.log_dap_communications"),
                     pick: |settings_content| {
@@ -6916,7 +6989,7 @@ fn version_control_page() -> SettingsPage {
                 discriminant: SettingItem {
                     files: USER,
                     title: n!("Disable Git Integration"),
-                    description: n!("Disable all Git integration features in Wu."),
+                    description: n!("Disable all Git integration features in fewu."),
                     field: Box::new(SettingField::<bool> {
                         json_path: Some("git.disable_git"),
                         pick: |settings_content| {
@@ -7415,13 +7488,13 @@ fn version_control_page() -> SettingsPage {
 }
 
 fn agent_chat_page() -> SettingsPage {
-    fn general_section() -> [SettingsPageItem; 3] {
+    fn general_section() -> [SettingsPageItem; 4] {
         [
             SettingsPageItem::SectionHeader(n!("General")),
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Enable Agent Chat"),
                 description: n!(
-                    "Show the agent panel and its commands. When off, Wu hides everything agent-related."
+                    "Show the agent panel and its commands. When off, fewu hides everything agent-related."
                 ),
                 field: Box::new(SettingField {
                     json_path: Some("agent_chat.enabled"),
@@ -7441,6 +7514,30 @@ fn agent_chat_page() -> SettingsPage {
                     pick: |settings_content| settings_content.agent_chat.as_ref()?.dock.as_ref(),
                     write: |settings_content, value, _| {
                         settings_content.agent_chat.get_or_insert_default().dock = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: n!("Idle Shutdown Timeout"),
+                description: n!(
+                    "Stop idle background agent runs after this many seconds (0 disables auto-stop)."
+                ),
+                field: Box::new(SettingField {
+                    json_path: Some("agent_chat.idle_shutdown_secs"),
+                    pick: |settings_content| {
+                        settings_content
+                            .agent_chat
+                            .as_ref()?
+                            .idle_shutdown_secs
+                            .as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        settings_content
+                            .agent_chat
+                            .get_or_insert_default()
+                            .idle_shutdown_secs = value;
                     },
                 }),
                 metadata: None,
@@ -7537,7 +7634,7 @@ fn agent_chat_page() -> SettingsPage {
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Ask Before Quitting"),
                 description: n!(
-                    "Ask before quitting or restarting Wu while an agent is working, since that stops it."
+                    "Ask before quitting or restarting fewu while an agent is working, since that stops it."
                 ),
                 field: Box::new(SettingField {
                     json_path: Some("agent_chat.confirm_quit_while_working"),
@@ -7613,7 +7710,7 @@ fn agent_chat_page() -> SettingsPage {
                 title: n!("Desktop Notifications"),
                 description: if cfg!(target_os = "macos") {
                     n!(
-                        "Show a notification when an agent finishes, needs input or fails. Allow Wu to send notifications in System Settings for this to work."
+                        "Show a notification when an agent finishes, needs input or fails. Allow fewu to send notifications in System Settings for this to work."
                     )
                 } else {
                     n!("Show a notification when an agent finishes, needs input or fails.")
@@ -7635,7 +7732,7 @@ fn agent_chat_page() -> SettingsPage {
             }),
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Only In Background"),
-                description: n!("Only notify when Wu is not the active app."),
+                description: n!("Only notify when fewu is not the active app."),
                 field: Box::new(SettingField {
                     json_path: Some("agent_chat.notify_only_in_background"),
                     pick: |settings_content| {
@@ -7651,7 +7748,7 @@ fn agent_chat_page() -> SettingsPage {
         ]
     }
 
-    fn new_chats_section() -> [SettingsPageItem; 5] {
+    fn new_chats_section() -> [SettingsPageItem; 6] {
         [
             SettingsPageItem::SectionHeader(n!("New Chats")),
             SettingsPageItem::SettingItem(SettingItem {
@@ -7673,6 +7770,37 @@ fn agent_chat_page() -> SettingsPage {
                             .agent_chat
                             .get_or_insert_default()
                             .default_effort = value;
+                    },
+                }),
+                metadata: Some(Box::new(SettingsFieldMetadata {
+                    should_do_titlecase: Some(false),
+                    ..Default::default()
+                })),
+                files: USER,
+            }),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: n!("Antigravity Permission"),
+                description: n!(
+                    "The permission mode new Antigravity chats start with. You can still change it in each chat."
+                ),
+                field: Box::new(SettingField {
+                    json_path: Some("agent_chat.default_permission.antigravity"),
+                    pick: |settings_content| {
+                        settings_content
+                            .agent_chat
+                            .as_ref()?
+                            .default_permission
+                            .as_ref()?
+                            .antigravity
+                            .as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        settings_content
+                            .agent_chat
+                            .get_or_insert_default()
+                            .default_permission
+                            .get_or_insert_default()
+                            .antigravity = value;
                     },
                 }),
                 metadata: Some(Box::new(SettingsFieldMetadata {
@@ -7777,9 +7905,38 @@ fn agent_chat_page() -> SettingsPage {
         ]
     }
 
-    fn agents_section() -> [SettingsPageItem; 5] {
+    fn agents_section() -> [SettingsPageItem; 6] {
         [
             SettingsPageItem::SectionHeader(n!("Agents")),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: n!("Antigravity"),
+                description: n!(
+                    "Show Antigravity in the new chat menu and in Continue Saved Chat. At least one agent stays shown."
+                ),
+                field: Box::new(SettingField {
+                    json_path: Some("agent_chat.agents.antigravity"),
+                    pick: |settings_content| {
+                        settings_content
+                            .agent_chat
+                            .as_ref()?
+                            .agents
+                            .as_ref()?
+                            .antigravity
+                            .as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        let agents = settings_content
+                            .agent_chat
+                            .get_or_insert_default()
+                            .agents
+                            .get_or_insert_default();
+                        agents.antigravity = value;
+                        keep_one_agent_shown(agents, |agents| &mut agents.antigravity);
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Claude in Chrome"),
                 description: n!(
@@ -7992,9 +8149,14 @@ fn keep_one_agent_shown(
     agents: &mut settings::AgentChatAgentsContent,
     changed: fn(&mut settings::AgentChatAgentsContent) -> &mut Option<bool>,
 ) {
-    let all_hidden = [agents.claude_code, agents.codex, agents.opencode]
-        .iter()
-        .all(|shown| *shown == Some(false));
+    let all_hidden = [
+        agents.antigravity,
+        agents.claude_code,
+        agents.codex,
+        agents.opencode,
+    ]
+    .iter()
+    .all(|shown| *shown == Some(false));
     if all_hidden {
         *changed(agents) = None;
     }
@@ -8565,7 +8727,7 @@ pub(crate) fn language_settings_data() -> Box<[SettingsPageItem]> {
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Use Autoclose"),
                 description: n!(
-                    "Whether to automatically type closing characters for you. For example, when you type '(', Wu will automatically add a closing ')' at the correct position."
+                    "Whether to automatically type closing characters for you. For example, when you type '(', fewu will automatically add a closing ')' at the correct position."
                 ),
                 field: Box::new(SettingField {
                     json_path: Some("languages.$(language).use_autoclose"),
@@ -8586,7 +8748,7 @@ pub(crate) fn language_settings_data() -> Box<[SettingsPageItem]> {
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Use Auto Surround"),
                 description: n!(
-                    "Whether to automatically surround text with characters for you. For example, when you select text and type '(', Wu will automatically surround text with ()."
+                    "Whether to automatically surround text with characters for you. For example, when you select text and type '(', fewu will automatically surround text with ()."
                 ),
                 field: Box::new(SettingField {
                     json_path: Some("languages.$(language).use_auto_surround"),
@@ -9133,7 +9295,7 @@ pub(crate) fn language_settings_data() -> Box<[SettingsPageItem]> {
             }),
             SettingsPageItem::SettingItem(SettingItem {
                 title: n!("Prefer LSP"),
-                description: n!("Use LSP tasks over Wu language extension tasks."),
+                description: n!("Use LSP tasks over fewu language extension tasks."),
                 field: Box::new(SettingField {
                     json_path: Some("languages.$(language).tasks.prefer_lsp"),
                     pick: |settings_content| {
@@ -9885,6 +10047,7 @@ mod tests {
     #[test]
     fn hiding_the_last_shown_agent_keeps_it_shown() {
         let mut agents = AgentChatAgentsContent {
+            antigravity: Some(false),
             claude_code: Some(false),
             codex: Some(false),
             opencode: None,

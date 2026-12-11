@@ -93,7 +93,7 @@ impl ChatView {
         };
         let brand = match kind {
             AgentKind::Codex | AgentKind::Opencode => agent_icon(kind).color(Color::Muted),
-            AgentKind::Claude => agent_icon(kind),
+            AgentKind::Antigravity | AgentKind::Claude => agent_icon(kind),
         }
         .size(icon_size_px(16., window));
         let session = self.session.clone();

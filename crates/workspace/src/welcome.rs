@@ -1,22 +1,26 @@
+use std::time::Duration;
+
 use crate::{
     NewFile, Open, OpenMode, PathList, RecentWorkspace, SerializedWorkspaceLocation, Workspace,
     WorkspaceSettings,
     item::{Item, ItemEvent},
     persistence::WorkspaceDb,
+    studio_customizer,
 };
 use git::Clone as GitClone;
-use gpui::WeakEntity;
 use gpui::{
-    Action, App, Context, Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement,
-    ParentElement, Render, Styled, Task, TaskExt, Window, actions, img,
+    Action, Animation, AnimationExt as _, App, Context, Entity, EventEmitter, FocusHandle,
+    Focusable, InteractiveElement, ParentElement, Render, Styled, Subscription, Task, TaskExt,
+    WeakEntity, Window, actions, img, pulsating_between,
 };
 use i18n::{n, t};
 use menu::{SelectNext, SelectPrevious};
+use project::project_settings::ProjectSettings;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use settings::{DefaultOpenBehavior, Settings};
-use ui::{ButtonLike, Divider, DividerColor, KeyBinding, prelude::*};
+use settings::{DefaultOpenBehavior, LspActivationMode, Settings, SettingsStore};
+use ui::{ButtonLike, Divider, DividerColor, KeyBinding, TintColor, prelude::*};
 use util::ResultExt;
 use wu_actions::{Extensions, OpenKeymap, OpenOnboarding, OpenSettings, command_palette};
 
@@ -30,7 +34,7 @@ pub struct OpenRecentProject {
 actions!(
     wu,
     [
-        /// Show the Wu welcome screen
+        /// Show the fewu welcome screen
         ShowWelcome
     ]
 );
@@ -240,6 +244,7 @@ pub struct WelcomePage {
     focus_handle: FocusHandle,
     fallback_to_recent_projects: bool,
     recent_workspaces: Option<Vec<RecentWorkspace>>,
+    _subscriptions: Vec<Subscription>,
 }
 
 impl WelcomePage {
@@ -250,8 +255,13 @@ impl WelcomePage {
         cx: &mut Context<Self>,
     ) -> Self {
         let focus_handle = cx.focus_handle();
-        cx.on_focus(&focus_handle, window, |_, _, cx| cx.notify())
-            .detach();
+        let mut subscriptions = vec![
+            cx.on_focus(&focus_handle, window, |_, _, cx| cx.notify()),
+            cx.observe_global::<SettingsStore>(|_, cx| cx.notify()),
+        ];
+        if let Some(ws) = workspace.upgrade() {
+            subscriptions.push(cx.observe(&ws, |_, _, cx| cx.notify()));
+        }
 
         if fallback_to_recent_projects {
             let fs = workspace
@@ -280,6 +290,7 @@ impl WelcomePage {
             focus_handle,
             fallback_to_recent_projects,
             recent_workspaces: None,
+            _subscriptions: subscriptions,
         }
     }
 
@@ -394,11 +405,43 @@ impl Render for WelcomePage {
                 .into_any_element()
         };
 
-        let welcome_label = if self.fallback_to_recent_projects {
-            t!("Welcome back to Wu")
+        let open_project_name: Option<String> = self.workspace.upgrade().and_then(|ws| {
+            let ws = ws.read(cx);
+            let names: Vec<String> = ws
+                .visible_worktrees(cx)
+                .map(|wt| wt.read(cx).root_name_str().to_string())
+                .collect();
+            if names.is_empty() {
+                None
+            } else {
+                Some(names.join(", "))
+            }
+        });
+
+        let welcome_label: SharedString = if let Some(project_name) = &open_project_name {
+            SharedString::from(project_name.clone())
+        } else if self.fallback_to_recent_projects {
+            t!("Welcome back to fewu")
         } else {
-            t!("Welcome to Wu")
+            t!("Welcome to fewu")
         };
+
+        let subtitle: SharedString = if open_project_name.is_some() {
+            t!("Project Studio · Toggle the Obsidian File Web in the left sidebar or jump right in")
+        } else {
+            t!("Lightweight native code editor · Built for low-RAM machines")
+        };
+
+        let lsp_mode_label = match ProjectSettings::get_global(cx)
+            .global_lsp_settings
+            .lsp_activation
+        {
+            LspActivationMode::OnDemand => t!("LSP: On Demand"),
+            LspActivationMode::LazyOnSave => t!("LSP: Lazy on Save"),
+            LspActivationMode::AlwaysActive => t!("LSP: Always Active"),
+        };
+
+        let colors = cx.theme().colors();
 
         h_flex()
             .key_context("Welcome")
@@ -407,42 +450,166 @@ impl Render for WelcomePage {
             .on_action(cx.listener(Self::select_next))
             .on_action(cx.listener(Self::open_recent_project))
             .size_full()
-            .bg(cx.theme().colors().editor_background)
+            .bg(colors.editor_background)
             .justify_center()
             .child(
                 v_flex()
                     .id("welcome-content")
-                    .p_8()
-                    .max_w_128()
+                    .px_10()
+                    .py_8()
+                    .max_w(rems_from_px(780_f32))
                     .size_full()
                     .gap_6()
                     .justify_center()
                     .overflow_y_scroll()
+                    .with_animation(
+                        "welcome-fade-in",
+                        Animation::new(Duration::from_millis(240)),
+                        |this, delta| {
+                            let eased = 1.0 - (1.0 - delta).powi(3);
+                            this.opacity(0.35 + 0.65 * eased)
+                        },
+                    )
+                    .child(
+                        v_flex()
+                            .w_full()
+                            .pb_5()
+                            .gap_4()
+                            .border_b_1()
+                            .border_color(colors.border_variant)
+                            .child(
+                                h_flex()
+                                    .w_full()
+                                    .justify_between()
+                                    .items_center()
+                                    .gap_4()
+                                    .flex_wrap()
+                                    .child(
+                                        h_flex()
+                                            .gap_4()
+                                            .items_center()
+                                            .child(
+                                                div()
+                                                    .flex_none()
+                                                    .rounded_xl()
+                                                    .p_1()
+                                                    .bg(colors.surface_background)
+                                                    .border_1()
+                                                    .border_color(colors.border_variant)
+                                                    .child(
+                                                        img("images/wu_icon.png")
+                                                            .size(rems_from_px(44_f32))
+                                                            .flex_none(),
+                                                    )
+                                                    .with_animation(
+                                                        "welcome-logo-breath",
+                                                        Animation::new(Duration::from_secs(4))
+                                                            .repeat()
+                                                            .with_easing(pulsating_between(
+                                                                0.86, 1.0,
+                                                            )),
+                                                        |this, delta| this.opacity(delta),
+                                                    ),
+                                            )
+                                            .child(
+                                                v_flex()
+                                                    .gap_1()
+                                                    .child(
+                                                        Headline::new(welcome_label)
+                                                            .size(HeadlineSize::Large),
+                                                    )
+                                                    .child(
+                                                        Label::new(subtitle)
+                                                            .size(LabelSize::Small)
+                                                            .color(Color::Muted),
+                                                    ),
+                                            ),
+                                    )
+                                    .child(
+                                        h_flex()
+                                            .gap_2()
+                                            .flex_wrap()
+                                            .child(
+                                                Button::new(
+                                                    "welcome-sidebar-web",
+                                                    t!("Sidebar File Web"),
+                                                )
+                                                .style(ButtonStyle::Tinted(TintColor::Accent))
+                                                .size(ButtonSize::Medium)
+                                                .start_icon(
+                                                    Icon::new(IconName::GridBox)
+                                                        .size(IconSize::Small)
+                                                        .color(Color::Accent),
+                                                )
+                                                .on_click(|_, window, cx| {
+                                                    if let Ok(action) = cx.build_action(
+                                                        "project_panel::ToggleWebView",
+                                                        None,
+                                                    ) {
+                                                        window.dispatch_action(action, cx);
+                                                    }
+                                                }),
+                                            )
+                                            .child(
+                                                Button::new(
+                                                    "welcome-grid-box",
+                                                    t!("Full Web Tab"),
+                                                )
+                                                .style(ButtonStyle::Outlined)
+                                                .size(ButtonSize::Medium)
+                                                .start_icon(
+                                                    Icon::new(IconName::Maximize)
+                                                        .size(IconSize::XSmall)
+                                                        .color(Color::Muted),
+                                                )
+                                                .on_click(|_, window, cx| {
+                                                    if let Ok(action) = cx.build_action(
+                                                        "grid_box::ToggleGridBox",
+                                                        None,
+                                                    ) {
+                                                        window.dispatch_action(action, cx);
+                                                    }
+                                                }),
+                                            )
+                                            .child(
+                                                Button::new(
+                                                    "welcome-lsp-status",
+                                                    lsp_mode_label,
+                                                )
+                                                .style(ButtonStyle::Outlined)
+                                                .size(ButtonSize::Medium)
+                                                .start_icon(
+                                                    Icon::new(IconName::BoltOutlined)
+                                                        .size(IconSize::XSmall)
+                                                        .color(Color::Muted),
+                                                )
+                                                .on_click(|_, window, cx| {
+                                                    window.dispatch_action(
+                                                        OpenSettings.boxed_clone(),
+                                                        cx,
+                                                    );
+                                                }),
+                                            ),
+                                    ),
+                            ),
+                    )
+                    .child(studio_customizer::render_studio_strip(cx))
                     .child(
                         h_flex()
                             .w_full()
-                            .justify_center()
-                            .mb_4()
-                            .gap_4()
+                            .items_start()
+                            .gap_8()
                             .child(
-                                img("images/wu_icon.png")
-                                    .size(rems_from_px(45_f32))
-                                    .flex_none(),
+                                v_flex()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .child(first_section.render(Default::default(), &self.focus_handle)),
                             )
-                            .child(
-                                v_flex().child(Headline::new(welcome_label)).child(
-                                    Label::new(t!("The editor for what's next"))
-                                        .size(LabelSize::Small)
-                                        .color(Color::Muted)
-                                        .italic(),
-                                ),
-                            ),
+                            .child(v_flex().flex_1().min_w_0().child(second_section)),
                     )
-                    .child(first_section.render(Default::default(), &self.focus_handle))
-                    .child(second_section)
                     .when(!self.fallback_to_recent_projects, |this| {
                         this.child(
-                            v_flex().gap_4().child(Divider::horizontal()).child(
+                            v_flex().pt_2().gap_4().child(Divider::horizontal()).child(
                                 Button::new("welcome-exit", t!("Return to Onboarding"))
                                     .tab_index(next_tab_index as isize)
                                     .full_width()

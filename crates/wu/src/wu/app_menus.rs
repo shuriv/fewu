@@ -44,6 +44,7 @@ pub fn app_menus(cx: &mut App) -> Vec<Menu> {
         MenuItem::action(t!("Terminal Panel"), terminal_panel::Toggle),
         MenuItem::action(t!("Debugger Panel"), debug_panel::ToggleFocus),
         MenuItem::action(t!("Git Panel"), git_panel::ToggleFocus),
+        MenuItem::action(t!("Grid-Box Architecture"), grid_box::ToggleGridBox),
         MenuItem::separator(),
         MenuItem::action(t!("Diagnostics"), diagnostics::Deploy),
         MenuItem::separator(),
@@ -59,11 +60,11 @@ pub fn app_menus(cx: &mut App) -> Vec<Menu> {
 
     vec![
         Menu {
-            name: "Wu".into(),
+            name: "fewu".into(),
             disabled: false,
             window_menu: false,
             items: vec![
-                MenuItem::action(t!("About Wu"), wu_actions::About),
+                MenuItem::action(t!("About fewu"), wu_actions::About),
                 MenuItem::action(t!("Check for Updates"), auto_update::Check),
                 MenuItem::separator(),
                 MenuItem::submenu(Menu::new(t!("Settings")).items([
@@ -101,13 +102,13 @@ pub fn app_menus(cx: &mut App) -> Vec<Menu> {
                 MenuItem::action(t!("Install CLI"), install_cli::InstallCliBinary),
                 MenuItem::separator(),
                 #[cfg(target_os = "macos")]
-                MenuItem::action(t!("Hide Wu"), super::Hide),
+                MenuItem::action(t!("Hide fewu"), super::Hide),
                 #[cfg(target_os = "macos")]
                 MenuItem::action(t!("Hide Others"), super::HideOthers),
                 #[cfg(target_os = "macos")]
                 MenuItem::action(t!("Show All"), super::ShowAll),
                 MenuItem::separator(),
-                MenuItem::action(t!("Quit Wu"), Quit),
+                MenuItem::action(t!("Quit fewu"), Quit),
             ],
         },
         Menu {
@@ -344,13 +345,13 @@ pub fn app_menus(cx: &mut App) -> Vec<Menu> {
                 MenuItem::action(
                     t!("Documentation"),
                     super::OpenBrowser {
-                        url: "https://wu.dstrml.org/docs".into(),
+                        url: "https://github.com/shuriv/fewu#readme".into(),
                     },
                 ),
                 MenuItem::action(
-                    t!("Wu Repository"),
+                    t!("fewu Repository"),
                     super::OpenBrowser {
-                        url: "https://github.com/dstrml/wu".into(),
+                        url: "https://github.com/shuriv/fewu".into(),
                     },
                 ),
             ],

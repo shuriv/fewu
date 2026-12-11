@@ -1,43 +1,44 @@
-//! Persistence for Grid-Box node positions.
-//!
-//! Positions are stored as JSON in the app database's scoped key-value store,
-//! namespaced per project (keyed by the sorted worktree roots). This avoids a
-//! dedicated table and its migration while remaining durable across restarts.
+//! Persistence of user-pinned node coordinates and view preferences across sessions.
 
 use std::collections::HashMap;
 
 use db::kvp::KeyValueStore;
-use gpui::App;
+use gpui::{App, AppContext as _};
 use serde::{Deserialize, Serialize};
+use util::ResultExt as _;
 
+use crate::grid_box_view::GridLayoutMode;
 use crate::layout::Vec2;
 
 const NAMESPACE: &str = "grid_box_layout";
 
-/// The persisted Grid-Box layout for one project.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct PersistedLayout {
-    /// Node positions and pinned state, keyed by project-relative path.
-    pub pins: HashMap<String, PinnedNode>,
+    #[serde(default)]
+    pub pinned: HashMap<String, PinnedNode>,
+    #[serde(default)]
+    pub layout_mode: GridLayoutMode,
+    #[serde(default = "default_show_co_changes")]
+    pub show_co_changes: bool,
 }
 
-/// A persisted node position.
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+fn default_show_co_changes() -> bool {
+    true
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PinnedNode {
     pub x: f32,
     pub y: f32,
-    pub pinned: bool,
 }
 
 impl PersistedLayout {
     pub fn load(cx: &App, key: &str) -> Self {
-        KeyValueStore::global(cx)
-            .scoped(NAMESPACE)
-            .read(key)
-            .ok()
-            .flatten()
-            .and_then(|json| serde_json::from_str(&json).ok())
-            .unwrap_or_default()
+        let store = KeyValueStore::global(cx);
+        let Ok(Some(json)) = store.read_kvp(&scoped_key(key)) else {
+            return Self::default();
+        };
+        serde_json::from_str(&json).unwrap_or_default()
     }
 
     pub fn save(&self, cx: &App, key: String) {
@@ -45,14 +46,18 @@ impl PersistedLayout {
             return;
         };
         let store = KeyValueStore::global(cx);
-        db::write_and_log(cx, move || async move {
-            store.scoped(NAMESPACE).write(key, json).await
-        });
+        cx.background_spawn(async move {
+            store.write_kvp(scoped_key(&key), json).await.log_err();
+        })
+        .detach();
     }
 
     pub fn position(&self, path: &str) -> Option<Vec2> {
-        self.pins
-            .get(path)
-            .map(|pin| Vec2::new(pin.x, pin.y))
+        let entry = self.pinned.get(path)?;
+        Some(Vec2::new(entry.x, entry.y))
     }
+}
+
+fn scoped_key(key: &str) -> String {
+    format!("{NAMESPACE}:{key}")
 }

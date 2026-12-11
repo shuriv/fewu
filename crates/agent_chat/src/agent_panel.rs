@@ -1,6 +1,6 @@
 use crate::{
-    AgentChatSettings, AgentKind, ContinueSavedChat, NewClaudeChat, NewCodexChat, NewOpencodeChat,
-    ToggleFocus,
+    AgentChatSettings, AgentKind, ContinueSavedChat, NewAntigravityChat, NewClaudeChat,
+    NewCodexChat, NewOpencodeChat, ToggleFocus,
     chat_style::{accent, ink, selected_row, text_faint, ui, wash},
     chat_view::ChatView,
     session::{AgentSession, AgentStore, ChatListPrefs, ChatOutcome, SessionSummary},
@@ -50,6 +50,7 @@ const COMPACT_TIME_WIDTH: f32 = 30.0;
 const LABEL_FADE_BAND: f32 = 20.0;
 const LIST_FADE_BAND: f32 = 24.0;
 const CLAUDE_BRAND: u32 = 0xD97757;
+const ANTIGRAVITY_BRAND: u32 = 0x4285F4;
 const SPINNER_PERIOD: Duration = Duration::from_millis(750);
 const SPINNER_DIM: f32 = 0.1;
 const SPINNER_CELL: f32 = 2.0;
@@ -62,6 +63,11 @@ pub fn init(cx: &mut App) {
             .register_action(|workspace, _: &ToggleFocus, window, cx| {
                 if agent_chat_enabled(cx) {
                     workspace.toggle_panel_focus::<AgentPanel>(window, cx);
+                }
+            })
+            .register_action(|workspace, _: &NewAntigravityChat, window, cx| {
+                if agent_chat_enabled(cx) {
+                    new_chat(workspace, AgentKind::Antigravity, window, cx);
                 }
             })
             .register_action(|workspace, _: &NewClaudeChat, window, cx| {
@@ -321,7 +327,7 @@ impl AgentPanel {
             PromptLevel::Warning,
             &t!("Delete \"{title}\"?", title = title),
             Some(&t!(
-                "The chat and its history are removed from Wu. This can't be undone."
+                "The chat and its history are removed from fewu. This can't be undone."
             )),
             &[
                 PromptButton::new(t!("Delete")),
@@ -859,11 +865,13 @@ impl AgentPanel {
                 .child(corner_body),
         );
         let harness_icon = match session.kind {
+            AgentKind::Antigravity => IconName::AgentAntigravity,
             AgentKind::Claude => IconName::AgentClaude,
             AgentKind::Codex => IconName::AgentCodex,
             AgentKind::Opencode => IconName::AgentOpencode,
         };
         let harness_tint: Option<Hsla> = match session.kind {
+            AgentKind::Antigravity => Some(rgb(ANTIGRAVITY_BRAND).into()),
             AgentKind::Claude => Some(rgb(CLAUDE_BRAND).into()),
             AgentKind::Codex | AgentKind::Opencode => None,
         };
@@ -1660,6 +1668,7 @@ fn project_name(path: &Path) -> String {
 
 fn new_chat_action(kind: AgentKind) -> Box<dyn Action> {
     match kind {
+        AgentKind::Antigravity => Box::new(NewAntigravityChat),
         AgentKind::Claude => Box::new(NewClaudeChat),
         AgentKind::Codex => Box::new(NewCodexChat),
         AgentKind::Opencode => Box::new(NewOpencodeChat),

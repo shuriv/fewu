@@ -1,0 +1,42 @@
+{
+  "grid_box::ClearSelection": {
+    "name": "清除选择",
+    "description": "清除 Grid-Box 中当前的搜索筛选条件或节点选择。"
+  },
+  "grid_box::FitToView": {
+    "name": "适应视图",
+    "description": "将整个架构图谱缩放到当前视图范围内。"
+  },
+  "grid_box::OpenSelectedNode": {
+    "name": "打开选中节点",
+    "description": "在工作区编辑器中打开当前选中的 Grid-Box 节点。"
+  },
+  "grid_box::PinSelectedNodes": {
+    "name": "固定选中节点",
+    "description": "将选中的 Grid-Box 节点固定在或取消固定在当前坐标位置。"
+  },
+  "grid_box::ResetPins": {
+    "name": "重置所有固定节点",
+    "description": "清除所有手动固定的节点坐标并重新执行自动布局。"
+  },
+  "grid_box::ToggleCoChanges": {
+    "name": "切换共改耦合连线",
+    "description": "在图谱上切换显示 Git 共改耦合连线。"
+  },
+  "grid_box::ToggleGridBox": {
+    "name": "切换 Grid-Box 视图",
+    "description": "在当前窗格中打开或切换 Grid-Box 空间架构图谱。"
+  },
+  "grid_box::ToggleLayoutMode": {
+    "name": "切换布局模式",
+    "description": "在结构化分组网格和力导向图之间切换 Grid-Box 布局。"
+  },
+  "grid_box::ZoomIn": {
+    "name": "放大",
+    "description": "放大 Grid-Box 画布。"
+  },
+  "grid_box::ZoomOut": {
+    "name": "缩小",
+    "description": "缩小 Grid-Box 画布。"
+  }
+}

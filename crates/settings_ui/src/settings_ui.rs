@@ -589,6 +589,7 @@ fn init_renderers(cx: &mut App) {
         .add_dropdown_renderer::<settings::AgentChatModelPickerLayout>()
         .add_dropdown_renderer::<settings::AgentChatWhileWorking>()
         .add_dropdown_renderer::<settings::AgentChatDefaultEffort>()
+        .add_dropdown_renderer::<settings::AntigravityPermissionDefault>()
         .add_dropdown_renderer::<settings::ClaudeCodePermissionDefault>()
         .add_dropdown_renderer::<settings::CodexPermissionDefault>()
         .add_dropdown_renderer::<settings::OpencodePermissionDefault>()
@@ -624,6 +625,7 @@ fn init_renderers(cx: &mut App) {
         .add_dropdown_renderer::<settings::DocumentFoldingRanges>()
         .add_dropdown_renderer::<settings::DocumentSymbols>()
         .add_dropdown_renderer::<settings::TerminalBell>()
+        .add_dropdown_renderer::<settings::LspActivationMode>()
         // please semicolon stay on next line
         ;
 }
@@ -827,7 +829,7 @@ fn open_settings_editor_with(
         cx.open_window(
             WindowOptions {
                 titlebar: Some(TitlebarOptions {
-                    title: Some(t!("Wu \u{2014} Settings")),
+                    title: Some(t!("fewu \u{2014} Settings")),
                     appears_transparent: true,
                     traffic_light_position: Some(point(px(12.0), px(12.0))),
                 }),

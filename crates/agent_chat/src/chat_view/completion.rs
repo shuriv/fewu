@@ -1,7 +1,7 @@
 use super::{ChatView, ui};
 use crate::{
-    AcceptCommand, AgentKind, DismissCommands, NewClaudeChat, NewCodexChat, NewOpencodeChat,
-    SelectNextCommand, SelectPreviousCommand, Send, ToggleFocus,
+    AcceptCommand, AgentKind, DismissCommands, NewAntigravityChat, NewClaudeChat, NewCodexChat,
+    NewOpencodeChat, SelectNextCommand, SelectPreviousCommand, Send, ToggleFocus,
     chat_style::{MENU_ITEM_RADIUS, icon, ink, popover_card, selected_row},
     slash_commands::{
         AppCommand, CommandItem, CommandTarget, CommandToken, TokenKind, command_items,
@@ -36,18 +36,26 @@ pub(super) struct CompletionMenu {
     pub selected: usize,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum MentionCompressor {
+    Skeleton,
+    Subgraph,
+}
+
 #[derive(Clone)]
 pub(super) struct MentionItem {
     pub path: PathBuf,
     pub label: String,
     pub detail: String,
     pub is_dir: bool,
+    pub compressor: Option<MentionCompressor>,
 }
 
 #[derive(Clone)]
 enum Row {
     Command(CommandItem),
     Skill(agent_harness::Skill),
+    CompressorPreset(MentionCompressor),
     Mention(MentionItem),
 }
 
@@ -57,6 +65,7 @@ impl Row {
             Row::Command(item) if item.is_skill => IconName::AgentWidget,
             Row::Command(_) => IconName::AgentCommand,
             Row::Skill(_) => IconName::AgentWidget,
+            Row::CompressorPreset(_) => IconName::GridBox,
             Row::Mention(item) => {
                 return file_icon(&item.path, item.is_dir, cx)
                     .size(IconSize::Custom(ui(size)))
@@ -70,6 +79,8 @@ impl Row {
         match self {
             Row::Command(item) => format!("/{}", item.name),
             Row::Skill(skill) => skill_display_name(&skill.name),
+            Row::CompressorPreset(MentionCompressor::Skeleton) => "@skeleton:".to_string(),
+            Row::CompressorPreset(MentionCompressor::Subgraph) => "@subgraph:".to_string(),
             Row::Mention(item) => item.label.clone(),
         }
     }
@@ -78,6 +89,12 @@ impl Row {
         match self {
             Row::Command(item) => item.detail.clone(),
             Row::Skill(skill) => skill.description.clone(),
+            Row::CompressorPreset(MentionCompressor::Skeleton) => {
+                t!("Compress file to structural signatures").to_string()
+            }
+            Row::CompressorPreset(MentionCompressor::Subgraph) => {
+                t!("Bundle file + 1-hop dependency skeletons").to_string()
+            }
             Row::Mention(item) => item.detail.clone(),
         }
     }
@@ -107,6 +124,24 @@ fn mention_text(path: &Path, is_dir: bool, cwd: &Path) -> String {
         text.push('/');
     }
     text
+}
+
+fn mention_text_for_item(item: &MentionItem, cwd: &Path) -> String {
+    match item.compressor {
+        Some(compressor) => {
+            let shown = item
+                .path
+                .strip_prefix(cwd)
+                .unwrap_or(&item.path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            match compressor {
+                MentionCompressor::Skeleton => format!("@skeleton:{shown}"),
+                MentionCompressor::Subgraph => format!("@subgraph:{shown}"),
+            }
+        }
+        None => mention_text(&item.path, item.is_dir, cwd),
+    }
 }
 
 fn file_icon(path: &Path, is_dir: bool, cx: &App) -> Icon {
@@ -153,11 +188,25 @@ fn badge(row: Row) -> FoldPlaceholder {
 }
 
 fn mention_item(path: PathBuf, is_dir: bool, cwd: &Path) -> MentionItem {
+    mention_item_with_compressor(path, is_dir, None, cwd)
+}
+
+fn mention_item_with_compressor(
+    path: PathBuf,
+    is_dir: bool,
+    compressor: Option<MentionCompressor>,
+    cwd: &Path,
+) -> MentionItem {
     let shown = path.strip_prefix(cwd).unwrap_or(&path).to_path_buf();
-    let label = shown
+    let base_name = shown
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_else(|| shown.to_string_lossy().into_owned());
+    let label = match compressor {
+        Some(MentionCompressor::Skeleton) => format!("@skeleton:{base_name}"),
+        Some(MentionCompressor::Subgraph) => format!("@subgraph:{base_name}"),
+        None => base_name,
+    };
     let detail = shown
         .parent()
         .map(|parent| parent.to_string_lossy().into_owned())
@@ -167,6 +216,7 @@ fn mention_item(path: PathBuf, is_dir: bool, cwd: &Path) -> MentionItem {
         label,
         detail,
         is_dir,
+        compressor,
     }
 }
 
@@ -213,7 +263,20 @@ impl ChatView {
                 skills.sort_by_key(|(rank, _)| *rank);
                 skills.into_iter().map(|(_, skill)| Row::Skill(skill)).collect()
             }
-            TokenKind::Mention => self.mention_results.iter().cloned().map(Row::Mention).collect(),
+            TokenKind::Mention => {
+                let mut rows = Vec::new();
+                let query = menu.token.query.to_ascii_lowercase();
+                if query.len() >= 2 && !query.contains(':') {
+                    if "skeleton".starts_with(&query) {
+                        rows.push(Row::CompressorPreset(MentionCompressor::Skeleton));
+                    }
+                    if "subgraph".starts_with(&query) {
+                        rows.push(Row::CompressorPreset(MentionCompressor::Subgraph));
+                    }
+                }
+                rows.extend(self.mention_results.iter().cloned().map(Row::Mention));
+                rows
+            }
         }
     }
 
@@ -252,6 +315,8 @@ impl ChatView {
             .map(|row| match row {
                 Row::Command(item) => item.name,
                 Row::Skill(skill) => skill.name,
+                Row::CompressorPreset(MentionCompressor::Skeleton) => "@skeleton:".to_string(),
+                Row::CompressorPreset(MentionCompressor::Subgraph) => "@subgraph:".to_string(),
                 Row::Mention(item) => item.label,
             })
             .collect()
@@ -366,7 +431,15 @@ impl ChatView {
 
     fn search_mentions(&mut self, query: String, cx: &mut Context<Self>) {
         let cwd = self.session.read(cx).metadata().cwd.clone();
-        if query.is_empty() {
+        let (compressor, stripped_query) = if let Some(rest) = query.strip_prefix("skeleton:") {
+            (Some(MentionCompressor::Skeleton), rest.to_string())
+        } else if let Some(rest) = query.strip_prefix("subgraph:") {
+            (Some(MentionCompressor::Subgraph), rest.to_string())
+        } else {
+            (None, query)
+        };
+
+        if stripped_query.is_empty() {
             let workspace = self.workspace.clone();
             // The chat is itself a workspace item, so reading the history while it updates panics.
             self._mention_search = cx.spawn(async move |this, cx| {
@@ -377,11 +450,18 @@ impl ChatView {
                     .unwrap_or_default();
                 this.update(cx, |this, cx| {
                     let recent = this.recent_mentions(history, &cwd, cx);
-                    this.mention_results = if recent.is_empty() {
+                    let base = if recent.is_empty() {
                         this.root_mentions(&cwd, cx)
                     } else {
                         recent
                     };
+                    this.mention_results = base
+                        .into_iter()
+                        .filter(|item| compressor.is_none() || !item.is_dir)
+                        .map(|item| {
+                            mention_item_with_compressor(item.path, item.is_dir, compressor, &cwd)
+                        })
+                        .collect();
                     cx.notify();
                 })
                 .log_err();
@@ -410,7 +490,7 @@ impl ChatView {
             let cancel = AtomicBool::new(false);
             let matches = fuzzy_nucleo::match_path_sets(
                 candidate_sets.as_slice(),
-                &query,
+                &stripped_query,
                 &None,
                 fuzzy_nucleo::Case::Ignore,
                 MAX_MENTION_RESULTS,
@@ -420,13 +500,19 @@ impl ChatView {
             .await;
             let mut items: Vec<MentionItem> = matches
                 .into_iter()
+                .filter(|found| compressor.is_none() || !found.is_dir)
                 .filter_map(|found| {
                     let root = roots
                         .iter()
                         .find(|(id, _)| *id == found.worktree_id)
                         .map(|(_, root)| root)?;
                     let path = root.join(found.path.as_std_path());
-                    Some(mention_item(path, found.is_dir, &cwd))
+                    Some(mention_item_with_compressor(
+                        path,
+                        found.is_dir,
+                        compressor,
+                        &cwd,
+                    ))
                 })
                 .collect();
             items.sort_by_key(|item| item.is_dir);
@@ -557,7 +643,35 @@ impl ChatView {
                 }
                 format!("${}", skill.name)
             }
-            Row::Mention(item) => mention_text(&item.path, item.is_dir, &cwd),
+            Row::CompressorPreset(compressor) => {
+                let prefix = match compressor {
+                    MentionCompressor::Skeleton => "@skeleton:",
+                    MentionCompressor::Subgraph => "@subgraph:",
+                };
+                self.composer.update(cx, |editor, cx| {
+                    let cursor = range.start + prefix.len();
+                    editor.edit(
+                        [(
+                            MultiBufferOffset(range.start)..MultiBufferOffset(range.end),
+                            prefix.to_string(),
+                        )],
+                        cx,
+                    );
+                    editor.change_selections(
+                        SelectionEffects::default(),
+                        window,
+                        cx,
+                        |selections| {
+                            selections.select_ranges([
+                                MultiBufferOffset(cursor)..MultiBufferOffset(cursor),
+                            ])
+                        },
+                    );
+                });
+                self.update_command_menu(cx);
+                return;
+            }
+            Row::Mention(item) => mention_text_for_item(item, &cwd),
         };
         let badge_range = range.start..range.start + text.len();
         self.insert_at_token(range, text, window, cx);
@@ -631,6 +745,7 @@ impl ChatView {
         match command {
             AppCommand::Model => self.model_picker.show(window, cx),
             AppCommand::New => match self.session.read(cx).kind() {
+                AgentKind::Antigravity => window.dispatch_action(Box::new(NewAntigravityChat), cx),
                 AgentKind::Claude => window.dispatch_action(Box::new(NewClaudeChat), cx),
                 AgentKind::Codex => window.dispatch_action(Box::new(NewCodexChat), cx),
                 AgentKind::Opencode => window.dispatch_action(Box::new(NewOpencodeChat), cx),

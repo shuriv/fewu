@@ -179,6 +179,15 @@ pub struct ProjectPanel {
     update_visible_entries_task: UpdateVisibleEntriesTask,
     undo_manager: UndoManager,
     state: State,
+    view_mode: ProjectPanelViewMode,
+    web_view: Option<Entity<grid_box::GridBoxView>>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ProjectPanelViewMode {
+    #[default]
+    Tree,
+    Web,
 }
 
 struct UpdateVisibleEntriesTask {
@@ -371,6 +380,8 @@ actions!(
     [
         /// Expands the selected entry in the project tree.
         ExpandSelectedEntry,
+        /// Toggles between the classic file tree and the Obsidian-style file web in the sidebar.
+        ToggleWebView,
         /// Collapses the selected entry in the project tree.
         CollapseSelectedEntry,
         /// Collapses the selected entry and its children in the project tree.
@@ -506,6 +517,28 @@ pub fn init(cx: &mut App) {
         workspace.register_action(|workspace, _: &Toggle, window, cx| {
             if !workspace.toggle_panel_focus::<ProjectPanel>(window, cx) {
                 workspace.close_panel::<ProjectPanel>(window, cx);
+            }
+        });
+        workspace.register_action(|workspace, _: &ToggleWebView, window, cx| {
+            let was_open = workspace.left_dock().read(cx).is_open()
+                && workspace
+                    .left_dock()
+                    .read(cx)
+                    .active_panel()
+                    .is_some_and(|panel| panel.panel_key() == PROJECT_PANEL_KEY);
+            workspace.open_panel::<ProjectPanel>(window, cx);
+            if let Some(panel) = workspace.panel::<ProjectPanel>(cx) {
+                panel.update(cx, |panel, cx| {
+                    let next_mode = if !was_open {
+                        ProjectPanelViewMode::Web
+                    } else {
+                        match panel.view_mode {
+                            ProjectPanelViewMode::Tree => ProjectPanelViewMode::Web,
+                            ProjectPanelViewMode::Web => ProjectPanelViewMode::Tree,
+                        }
+                    };
+                    panel.set_view_mode(next_mode, cx);
+                });
             }
         });
 
@@ -930,6 +963,8 @@ impl ProjectPanel {
                 },
                 update_visible_entries_task: Default::default(),
                 undo_manager: UndoManager::new(workspace.weak_handle(), weak_project_panel, &cx),
+                view_mode: ProjectPanelViewMode::Tree,
+                web_view: None,
             };
             this.update_visible_entries(None, false, false, window, cx);
 
@@ -7480,6 +7515,113 @@ fn item_width_estimate(depth: usize, item_text_chars: usize, is_symlink: bool) -
     item_width
 }
 
+impl ProjectPanel {
+    pub fn set_view_mode(&mut self, mode: ProjectPanelViewMode, cx: &mut Context<Self>) {
+        if mode == ProjectPanelViewMode::Web && self.web_view.is_none() {
+            let project = self.project.clone();
+            let workspace = self.workspace.clone();
+            self.web_view = Some(cx.new(|cx| grid_box::GridBoxView::new_sidebar(project, workspace, cx)));
+        }
+        self.view_mode = mode;
+        cx.notify();
+    }
+
+    fn render_view_mode_switcher(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let colors = cx.theme().colors();
+        let is_tree = self.view_mode == ProjectPanelViewMode::Tree;
+        let is_web = self.view_mode == ProjectPanelViewMode::Web;
+
+        h_flex()
+            .w_full()
+            .px_2()
+            .py_1p5()
+            .border_b_1()
+            .border_color(colors.border_variant)
+            .child(
+                h_flex()
+                    .w_full()
+                    .p(px(2.))
+                    .gap(px(2.))
+                    .rounded_md()
+                    .bg(colors.surface_background)
+                    .border_1()
+                    .border_color(colors.border_variant)
+                    .child(
+                        h_flex()
+                            .id("project-panel-mode-tree")
+                            .flex_1()
+                            .h(px(22.))
+                            .justify_center()
+                            .items_center()
+                            .gap_1()
+                            .rounded(px(4.))
+                            .cursor_pointer()
+                            .when(is_tree, |this| {
+                                this.bg(colors.elevated_surface_background)
+                                    .border_1()
+                                    .border_color(colors.border)
+                            })
+                            .when(!is_tree, |this| {
+                                this.hover(|style| style.bg(colors.element_hover))
+                            })
+                            .child(
+                                Icon::new(IconName::FileTree)
+                                    .size(IconSize::XSmall)
+                                    .color(if is_tree { Color::Accent } else { Color::Muted }),
+                            )
+                            .child(
+                                Label::new(t!("Files"))
+                                    .size(LabelSize::XSmall)
+                                    .color(if is_tree {
+                                        Color::Default
+                                    } else {
+                                        Color::Muted
+                                    }),
+                            )
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.set_view_mode(ProjectPanelViewMode::Tree, cx);
+                            })),
+                    )
+                    .child(
+                        h_flex()
+                            .id("project-panel-mode-web")
+                            .flex_1()
+                            .h(px(22.))
+                            .justify_center()
+                            .items_center()
+                            .gap_1()
+                            .rounded(px(4.))
+                            .cursor_pointer()
+                            .when(is_web, |this| {
+                                this.bg(colors.elevated_surface_background)
+                                    .border_1()
+                                    .border_color(colors.border)
+                            })
+                            .when(!is_web, |this| {
+                                this.hover(|style| style.bg(colors.element_hover))
+                            })
+                            .child(
+                                Icon::new(IconName::GridBox)
+                                    .size(IconSize::XSmall)
+                                    .color(if is_web { Color::Accent } else { Color::Muted }),
+                            )
+                            .child(
+                                Label::new(t!("Web"))
+                                    .size(LabelSize::XSmall)
+                                    .color(if is_web {
+                                        Color::Default
+                                    } else {
+                                        Color::Muted
+                                    }),
+                            )
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.set_view_mode(ProjectPanelViewMode::Web, cx);
+                            })),
+                    ),
+            )
+    }
+}
+
 impl Render for ProjectPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let has_worktree = !self.state.visible_entries.is_empty();
@@ -7501,6 +7643,22 @@ impl Render for ProjectPanel {
         let is_local = project.is_local();
 
         if has_worktree {
+            if self.view_mode == ProjectPanelViewMode::Web {
+                let web_view = self
+                    .web_view
+                    .get_or_insert_with(|| {
+                        let project = self.project.clone();
+                        let workspace = self.workspace.clone();
+                        cx.new(|cx| grid_box::GridBoxView::new_sidebar(project, workspace, cx))
+                    })
+                    .clone();
+                return v_flex()
+                    .id("project-panel-web-shell")
+                    .size_full()
+                    .child(self.render_view_mode_switcher(cx))
+                    .child(div().flex_1().min_h_0().size_full().child(web_view));
+            }
+
             let item_count = self
                 .state
                 .visible_entries
@@ -7575,7 +7733,7 @@ impl Render for ProjectPanel {
                     }
                 }));
             }
-            h_flex()
+            let tree_view = h_flex()
                 .id("project-panel")
                 .group("project-panel")
                 .when(panel_settings.drag_and_drop, |this| {
@@ -8092,7 +8250,13 @@ impl Render for ProjectPanel {
                             .child(menu.clone()),
                     )
                     .with_priority(3)
-                }))
+                }));
+
+            v_flex()
+                .id("project-panel-tree-shell")
+                .size_full()
+                .child(self.render_view_mode_switcher(cx))
+                .child(div().flex_1().min_h_0().size_full().child(tree_view))
         } else {
             let focus_handle = self.focus_handle(cx);
             let workspace = self.workspace.clone();

@@ -5889,9 +5889,15 @@ impl LspStore {
                     }
                 }
                 LspActivationMode::OnDemand | LspActivationMode::LazyOnSave => {
-                    self.stop_all_language_servers(cx);
+                    let all_stopped = self
+                        .as_local()
+                        .is_some_and(|local| local.all_language_servers_stopped);
+                    if !all_stopped {
+                        self.stop_all_language_servers(cx);
+                    }
                 }
             }
+            cx.notify();
         }
 
         cx.notify();
@@ -12132,11 +12138,21 @@ impl LspStore {
         Task::ready(())
     }
 
+    pub fn lsp_activation_mode(&self) -> Option<LspActivationMode> {
+        self.as_local().map(|local| local.lsp_activation)
+    }
+
+    pub fn all_language_servers_stopped(&self) -> bool {
+        self.as_local()
+            .is_some_and(|local| local.all_language_servers_stopped)
+    }
+
     pub fn stop_all_language_servers(&mut self, cx: &mut Context<Self>) {
         if let Some(local) = self.as_local_mut() {
             local.all_language_servers_stopped = true;
         }
         self.shutdown_all_language_servers(cx).detach();
+        cx.notify();
     }
 
     pub fn shutdown_all_language_servers(&mut self, cx: &mut Context<Self>) -> Task<()> {
@@ -12173,11 +12189,13 @@ impl LspStore {
     pub fn restart_all_language_servers(&mut self, cx: &mut Context<Self>) {
         if let Some(local) = self.as_local_mut() {
             local.all_language_servers_stopped = false;
+            local.last_buffer_edit = Some(Instant::now());
         }
         // `restart_language_servers_for_buffers` with empty selectors and `clear_stopped`
         // clears `stopped_language_servers` for us.
         let buffers = self.buffer_store.read(cx).buffers().collect();
         self.restart_language_servers_for_buffers(buffers, HashSet::default(), true, cx);
+        cx.notify();
     }
 
     /// Whether running language servers have been idle long enough that they
@@ -12259,6 +12277,7 @@ impl LspStore {
                 lsp_store.update(cx, |lsp_store, cx| {
                     if clear_stopped {
                         if let Some(local) = lsp_store.as_local_mut() {
+                            local.last_buffer_edit = Some(Instant::now());
                             if only_restart_servers.is_empty() {
                                 // A full restart of these buffers un-suppresses every
                                 // manually-stopped server, even ones that are no longer

@@ -27,13 +27,15 @@ actions!(
     [
         /// Toggles focus on the agent panel.
         ToggleFocus,
+        /// Starts a new Antigravity chat.
+        NewAntigravityChat,
         /// Starts a new Claude Code chat.
         NewClaudeChat,
         /// Starts a new Codex chat.
         NewCodexChat,
         /// Starts a new OpenCode chat.
         NewOpencodeChat,
-        /// Continues a chat started in Claude Code, Codex or OpenCode.
+        /// Continues a chat started in Antigravity, Claude Code, Codex or OpenCode.
         ContinueSavedChat,
         /// Sends the message in the chat box.
         Send,
@@ -57,16 +59,23 @@ actions!(
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AgentKind {
+    Antigravity,
     Claude,
     Codex,
     Opencode,
 }
 
 impl AgentKind {
-    pub const ALL: [AgentKind; 3] = [AgentKind::Claude, AgentKind::Codex, AgentKind::Opencode];
+    pub const ALL: [AgentKind; 4] = [
+        AgentKind::Antigravity,
+        AgentKind::Claude,
+        AgentKind::Codex,
+        AgentKind::Opencode,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
+            AgentKind::Antigravity => "Antigravity",
             AgentKind::Claude => "Claude Code",
             AgentKind::Codex => "Codex",
             AgentKind::Opencode => "OpenCode",
@@ -76,7 +85,7 @@ impl AgentKind {
     pub(crate) fn has_plan_usage(self) -> bool {
         match self {
             AgentKind::Claude | AgentKind::Codex => true,
-            AgentKind::Opencode => false,
+            AgentKind::Antigravity | AgentKind::Opencode => false,
         }
     }
 }

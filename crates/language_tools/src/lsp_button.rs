@@ -20,7 +20,7 @@ use project::{
     LspStore, LspStoreEvent, Worktree, lsp_store::log_store::GlobalLogStore,
     project_settings::ProjectSettings, trusted_worktrees::TrustedWorktrees,
 };
-use settings::{Settings as _, SettingsStore};
+use settings::{LspActivationMode, Settings as _, SettingsStore, update_settings_file};
 use ui::{
     ContextMenu, ContextMenuEntry, Indicator, PopoverMenu, PopoverMenuHandle, Tooltip, prelude::*,
 };
@@ -300,8 +300,14 @@ impl LanguageServerState {
 
         let mut first_button_encountered = false;
         for item in &self.items {
-            if let LspMenuItem::ToggleServersButton { restart } = item {
-                let label = if *restart {
+            if let LspMenuItem::ToggleServersButton {
+                restart,
+                all_stopped,
+            } = item
+            {
+                let label = if *all_stopped {
+                    t!("Start Language Servers")
+                } else if *restart {
                     t!("Restart All Servers")
                 } else {
                     t!("Stop All Servers")
@@ -331,6 +337,36 @@ impl LanguageServerState {
                 }
 
                 menu = menu.item(button);
+                continue;
+            } else if let LspMenuItem::ActivationModeOption { mode, selected } = item {
+                let mode = *mode;
+                let selected = *selected;
+                let label = match mode {
+                    LspActivationMode::OnDemand => t!("On Demand (Manual / Idle Auto-Stop)"),
+                    LspActivationMode::LazyOnSave => t!("Lazy on Save (Start on File Save)"),
+                    LspActivationMode::AlwaysActive => t!("Always Active"),
+                };
+                let entry = ContextMenuEntry::new(label)
+                    .toggleable(IconPosition::End, selected)
+                    .handler({
+                        let state = cx.entity();
+                        move |_, cx| {
+                            let fs = state
+                                .read(cx)
+                                .workspace
+                                .read_with(cx, |workspace, _| workspace.app_state().fs.clone())
+                                .ok();
+                            if let Some(fs) = fs {
+                                update_settings_file(fs, cx, move |settings, _| {
+                                    settings
+                                        .global_lsp_settings
+                                        .get_or_insert_default()
+                                        .lsp_activation = Some(mode);
+                                });
+                            }
+                        }
+                    });
+                menu = menu.item(entry);
                 continue;
             } else if let LspMenuItem::Header { header, separator } = item {
                 menu = menu
@@ -811,6 +847,11 @@ enum LspMenuItem {
     },
     ToggleServersButton {
         restart: bool,
+        all_stopped: bool,
+    },
+    ActivationModeOption {
+        mode: LspActivationMode,
+        selected: bool,
     },
     Header {
         header: Option<SharedString>,
@@ -822,7 +863,7 @@ impl LspMenuItem {
     fn server_info(&self) -> Option<ServerInfo> {
         match self {
             Self::Header { .. } => None,
-            Self::ToggleServersButton { .. } => None,
+            Self::ToggleServersButton { .. } | Self::ActivationModeOption { .. } => None,
             Self::WithHealthCheck {
                 server_id,
                 health,
@@ -888,9 +929,8 @@ impl LspButton {
         let settings_subscription =
             cx.observe_global_in::<SettingsStore>(window, move |lsp_button, window, cx| {
                 if ProjectSettings::get_global(cx).global_lsp_settings.button {
-                    if lsp_button.lsp_menu.is_none() {
-                        lsp_button.refresh_lsp_menu(true, window, cx);
-                    }
+                    lsp_button.refresh_lsp_menu(lsp_button.lsp_menu.is_none(), window, cx);
+                    cx.notify();
                 } else if lsp_button.lsp_menu.take().is_some() {
                     cx.notify();
                 }
@@ -912,6 +952,13 @@ impl LspButton {
             cx.subscribe_in(&lsp_store, window, |lsp_button, _, e, window, cx| {
                 lsp_button.on_lsp_store_event(e, window, cx)
             });
+        let lsp_store_observation =
+            cx.observe_in(&lsp_store, window, |lsp_button, _, window, cx| {
+                if ProjectSettings::get_global(cx).global_lsp_settings.button {
+                    lsp_button.refresh_lsp_menu(lsp_button.lsp_menu.is_none(), window, cx);
+                    cx.notify();
+                }
+            });
 
         let server_state = cx.new(|_| LanguageServerState {
             workspace: workspace.weak_handle(),
@@ -927,7 +974,11 @@ impl LspButton {
             popover_menu_handle,
             lsp_menu: None,
             lsp_menu_refresh: Task::ready(()),
-            _subscriptions: vec![settings_subscription, lsp_store_subscription],
+            _subscriptions: vec![
+                settings_subscription,
+                lsp_store_subscription,
+                lsp_store_observation,
+            ],
         };
         let is_restricted = TrustedWorktrees::has_restricted_worktrees(
             &workspace.project().read(cx).worktree_store(),
@@ -935,6 +986,7 @@ impl LspButton {
         );
 
         if is_restricted
+            || ProjectSettings::get_global(cx).global_lsp_settings.button
             || !lsp_button
                 .server_state
                 .read(cx)
@@ -1214,7 +1266,17 @@ impl LspButton {
                 }
             }
 
-            let mut new_lsp_items = Vec::with_capacity(servers_per_worktree.len() + 1);
+            let (activation_mode, all_stopped) = state
+                .lsp_store
+                .read_with(cx, |lsp_store, _| {
+                    (
+                        lsp_store.lsp_activation_mode(),
+                        lsp_store.all_language_servers_stopped(),
+                    )
+                })
+                .unwrap_or((None, false));
+
+            let mut new_lsp_items = Vec::with_capacity(servers_per_worktree.len() + 6);
             for (worktree_name, worktree_servers) in servers_per_worktree {
                 if worktree_servers.is_empty() {
                     continue;
@@ -1227,10 +1289,45 @@ impl LspButton {
             }
             if !new_lsp_items.is_empty() {
                 if can_stop_all {
-                    new_lsp_items.push(LspMenuItem::ToggleServersButton { restart: true });
-                    new_lsp_items.push(LspMenuItem::ToggleServersButton { restart: false });
+                    new_lsp_items.push(LspMenuItem::ToggleServersButton {
+                        restart: true,
+                        all_stopped: false,
+                    });
+                    new_lsp_items.push(LspMenuItem::ToggleServersButton {
+                        restart: false,
+                        all_stopped: false,
+                    });
                 } else if can_restart_all {
-                    new_lsp_items.push(LspMenuItem::ToggleServersButton { restart: true });
+                    new_lsp_items.push(LspMenuItem::ToggleServersButton {
+                        restart: true,
+                        all_stopped,
+                    });
+                }
+            } else if all_stopped {
+                new_lsp_items.push(LspMenuItem::Header {
+                    header: Some(t!("LSP Servers Dormant")),
+                    separator: false,
+                });
+                new_lsp_items.push(LspMenuItem::ToggleServersButton {
+                    restart: true,
+                    all_stopped: true,
+                });
+            }
+
+            if let Some(current_mode) = activation_mode {
+                new_lsp_items.push(LspMenuItem::Header {
+                    header: Some(t!("LSP Activation Mode")),
+                    separator: !new_lsp_items.is_empty(),
+                });
+                for mode in [
+                    LspActivationMode::OnDemand,
+                    LspActivationMode::LazyOnSave,
+                    LspActivationMode::AlwaysActive,
+                ] {
+                    new_lsp_items.push(LspMenuItem::ActivationModeOption {
+                        mode,
+                        selected: mode == current_mode,
+                    });
                 }
             }
 
@@ -1378,13 +1475,23 @@ impl Render for LspButton {
             })
             .unwrap_or(false);
 
-        if !is_restricted
-            && (self.server_state.read(cx).language_servers.is_empty() || self.lsp_menu.is_none())
-        {
+        let button_enabled = ProjectSettings::get_global(cx).global_lsp_settings.button;
+        if !is_restricted && (!button_enabled || self.lsp_menu.is_none()) {
             return div().hidden();
         }
 
         let state = self.server_state.read(cx);
+        let (activation_mode, all_stopped) = state
+            .lsp_store
+            .read_with(cx, |lsp_store, _| {
+                (
+                    lsp_store.lsp_activation_mode(),
+                    lsp_store.all_language_servers_stopped(),
+                )
+            })
+            .unwrap_or((None, false));
+        let is_dormant = all_stopped && state.language_servers.is_empty();
+
         let mut has_errors = false;
         let mut has_warnings = false;
         let mut has_other_notifications = false;
@@ -1424,39 +1531,83 @@ impl Render for LspButton {
                 Some(Indicator::dot().color(Color::Modified)),
                 t!("Server with notifications"),
             )
+        } else if is_dormant {
+            let dormant_label = match activation_mode {
+                Some(LspActivationMode::OnDemand) => t!("Standby (On Demand)"),
+                Some(LspActivationMode::LazyOnSave) => t!("Standby (Lazy on Save)"),
+                _ => t!("Servers Stopped"),
+            };
+            (Some(Indicator::dot().color(Color::Muted)), dormant_label)
         } else {
             (None, t!("All Servers Operational"))
         };
 
         let lsp_button = cx.weak_entity();
+        let tooltip = move |_window: &mut Window, cx: &mut App| {
+            Tooltip::with_meta(
+                t!("Language Servers"),
+                Some(&ToggleMenu),
+                description.clone(),
+                cx,
+            )
+        };
+        let menu = move |_: &mut Window, cx: &mut App| {
+            lsp_button
+                .read_with(cx, |lsp_button, _| lsp_button.lsp_menu.clone())
+                .ok()
+                .flatten()
+        };
+
+        if is_dormant && !is_restricted {
+            let dormant_pill_label = match activation_mode {
+                Some(LspActivationMode::LazyOnSave) => t!("LSP · On Save"),
+                _ => t!("LSP · Standby"),
+            };
+            return div().child(
+                PopoverMenu::new("lsp-tool")
+                    .on_open(Rc::new(move |_window, _cx| {}))
+                    .menu(menu)
+                    .anchor(Anchor::BottomLeft)
+                    .with_handle(self.popover_menu_handle.clone())
+                    .trigger_with_tooltip(
+                        Button::new("zed-lsp-tool-button", dormant_pill_label)
+                            .style(ButtonStyle::Subtle)
+                            .label_size(LabelSize::Small)
+                            .color(Color::Muted)
+                            .start_icon(
+                                Icon::new(IconName::BoltOutlined)
+                                    .size(IconSize::XSmall)
+                                    .color(Color::Muted),
+                            ),
+                        tooltip,
+                    ),
+            );
+        }
+
+        let icon_name = if is_restricted {
+            IconName::BoltOutlined
+        } else {
+            IconName::BoltFilled
+        };
 
         div().child(
             PopoverMenu::new("lsp-tool")
                 .on_open(Rc::new(move |_window, _cx| {}))
-                .menu(move |_, cx| {
-                    lsp_button
-                        .read_with(cx, |lsp_button, _| lsp_button.lsp_menu.clone())
-                        .ok()
-                        .flatten()
-                })
+                .menu(menu)
                 .anchor(Anchor::BottomLeft)
                 .with_handle(self.popover_menu_handle.clone())
                 .trigger_with_tooltip(
-                    IconButton::new("zed-lsp-tool-button", IconName::BoltOutlined)
+                    IconButton::new("zed-lsp-tool-button", icon_name)
                         .when_some(indicator, IconButton::indicator)
                         .icon_size(IconSize::Small)
                         .tab_index(0isize)
                         .aria_label(t!("Language Servers"))
                         .when(is_restricted, |s| s.icon_color(Color::Warning))
+                        .when(!is_restricted && !has_errors && !has_warnings, |s| {
+                            s.icon_color(Color::Accent)
+                        })
                         .indicator_border_color(Some(cx.theme().colors().status_bar_background)),
-                    move |_window, cx| {
-                        Tooltip::with_meta(
-                            t!("Language Servers"),
-                            Some(&ToggleMenu),
-                            description.clone(),
-                            cx,
-                        )
-                    },
+                    tooltip,
                 ),
         )
     }

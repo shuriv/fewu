@@ -21,6 +21,7 @@ mod persistence;
 pub mod searchable;
 pub mod security_modal;
 mod status_bar;
+pub mod studio_customizer;
 pub mod tasks;
 mod theme_preview;
 mod toast_layer;
@@ -9520,10 +9521,10 @@ async fn confirm_quit_warning(
             window.prompt(
                 PromptLevel::Warning,
                 &warning,
-                Some(&t!("Closing Wu now stops it.")),
+                Some(&t!("Closing fewu now stops it.")),
                 &[
                     PromptButton::cancel(t!("Cancel")),
-                    PromptButton::new(t!("Close Wu")),
+                    PromptButton::new(t!("Close fewu")),
                 ],
                 cx,
             )

@@ -284,11 +284,11 @@ impl Render for Onboarding {
                                             .child(
                                                 v_flex()
                                                     .child(
-                                                        Headline::new(t!("Welcome to Wu"))
+                                                        Headline::new(t!("Welcome to fewu"))
                                                             .size(HeadlineSize::Small),
                                                     )
                                                     .child(
-                                                        Label::new(t!("The editor that doesn't get in your way"))
+                                                        Label::new(t!("Lightweight native code editor and agent workspace"))
                                                             .color(Color::Muted)
                                                             .size(LabelSize::Small)
                                                             .italic(),

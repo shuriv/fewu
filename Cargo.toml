@@ -189,6 +189,7 @@ members = [
     "tooling/perf",
     "tooling/xtask",
 ]
+exclude = ["tooling/msvc_spectre_libs"]
 default-members = ["crates/wu"]
 
 [workspace.package]
@@ -824,6 +825,8 @@ async-task = { git = "https://github.com/smol-rs/async-task.git", rev = "b4486cd
 calloop = { git = "https://github.com/zed-industries/calloop" }
 notify = { git = "https://github.com/zed-industries/notify", rev = "0890bbb8ca40a4b5d1f67031698dd7918b37d991" }
 notify-types = { git = "https://github.com/zed-industries/notify", rev = "0890bbb8ca40a4b5d1f67031698dd7918b37d991" }
+# Allow local Windows builds without optional Spectre-mitigated CRT libraries.
+msvc_spectre_libs = { path = "tooling/msvc_spectre_libs" }
 
 [profile.dev]
 split-debuginfo = "unpacked"

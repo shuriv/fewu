@@ -1,8 +1,8 @@
 use agent_harness::{PermissionMode, ReasoningLevel};
 use settings::{
-    AgentChatDefaultEffort, AgentChatWhileWorking, ClaudeCodePermissionDefault,
-    CodexPermissionDefault, ContextTokens, DockSide, OpencodePermissionDefault, RegisterSetting,
-    Settings,
+    AgentChatDefaultEffort, AgentChatWhileWorking, AntigravityPermissionDefault,
+    ClaudeCodePermissionDefault, CodexPermissionDefault, ContextTokens, DockSide,
+    OpencodePermissionDefault, RegisterSetting, Settings,
 };
 pub use settings::{AgentChatModelPickerLayout, AgentChatSendKey};
 
@@ -23,7 +23,7 @@ pub struct AgentChatSettings {
     pub notify_only_in_background: bool,
     pub auto_compact_tokens: Option<u64>,
     pub default_effort: Option<ReasoningLevel>,
-    default_permissions: [(AgentKind, PermissionMode); 3],
+    default_permissions: [(AgentKind, PermissionMode); 4],
     agents: Vec<AgentKind>,
     pub steer_while_working: bool,
     pub confirm_quit_while_working: bool,
@@ -51,6 +51,7 @@ impl Settings for AgentChatSettings {
         let permission = content.default_permission.clone().unwrap_or_default();
         let shown = content.agents.clone().unwrap_or_default();
         let mut agents: Vec<AgentKind> = [
+            (AgentKind::Antigravity, shown.antigravity),
             (AgentKind::Claude, shown.claude_code),
             (AgentKind::Codex, shown.codex),
             (AgentKind::Opencode, shown.opencode),
@@ -83,6 +84,10 @@ impl Settings for AgentChatSettings {
             default_effort: effort(content.default_effort.unwrap_or_default()),
             default_permissions: [
                 (
+                    AgentKind::Antigravity,
+                    antigravity_permission(permission.antigravity.unwrap_or_default()),
+                ),
+                (
                     AgentKind::Claude,
                     claude_permission(permission.claude_code.unwrap_or_default()),
                 ),
@@ -114,6 +119,16 @@ fn effort(effort: AgentChatDefaultEffort) -> Option<ReasoningLevel> {
         AgentChatDefaultEffort::High => Some(ReasoningLevel::High),
         AgentChatDefaultEffort::XHigh => Some(ReasoningLevel::XHigh),
         AgentChatDefaultEffort::Max => Some(ReasoningLevel::Max),
+    }
+}
+
+fn antigravity_permission(mode: AntigravityPermissionDefault) -> PermissionMode {
+    match mode {
+        AntigravityPermissionDefault::Ask => PermissionMode::Ask,
+        AntigravityPermissionDefault::AcceptEdits => PermissionMode::AcceptEdits,
+        AntigravityPermissionDefault::Auto => PermissionMode::Auto,
+        AntigravityPermissionDefault::ReadOnly => PermissionMode::ReadOnly,
+        AntigravityPermissionDefault::FullAccess => PermissionMode::FullAccess,
     }
 }
 

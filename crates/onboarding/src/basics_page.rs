@@ -4,7 +4,7 @@ use fs::Fs;
 use gpui::{Action, App, IntoElement};
 use i18n::t;
 use project::project_settings::ProjectSettings;
-use settings::{BaseKeymap, Settings, update_settings_file};
+use settings::{BaseKeymap, LspActivationMode, Settings, update_settings_file};
 use theme::{Appearance, SystemAppearance, ThemeRegistry};
 use theme_settings::{ThemeAppearanceMode, ThemeName, ThemeSelection, ThemeSettings};
 use ui::{
@@ -17,10 +17,10 @@ use crate::{
     theme_preview::{ThemePreviewStyle, ThemePreviewTile},
 };
 
-const LIGHT_THEMES: [&str; 3] = ["Wu Light", "Catppuccin Latte", "One Light"];
-const DARK_THEMES: [&str; 3] = ["Wu Dark", "Catppuccin Mocha", "One Dark"];
+const LIGHT_THEMES: [&str; 3] = ["Fewu Light", "Catppuccin Latte", "One Light"];
+const DARK_THEMES: [&str; 3] = ["Fewu Dark", "Catppuccin Mocha", "One Dark"];
 const FAMILY_NAMES: [SharedString; 3] = [
-    SharedString::new_static("Wu"),
+    SharedString::new_static("Fewu"),
     SharedString::new_static("Catppuccin"),
     SharedString::new_static("One"),
 ];
@@ -291,14 +291,14 @@ fn render_worktree_auto_trust_switch(tab_index: &mut isize, cx: &mut App) -> imp
     };
 
     let tooltip_description = t!(
-        "Wu can only allow services like language servers, project settings, and MCP servers to run after you mark a new project as trusted."
+        "fewu can only allow services like language servers, project settings, and MCP servers to run after you mark a new project as trusted."
     );
 
     SwitchField::new(
         "onboarding-auto-trust-worktrees",
         Some(t!("Trust All Projects By Default")),
         Some(t!(
-            "Automatically mark all new projects as trusted to unlock all Wu's features"
+            "Automatically mark all new projects as trusted to unlock all fewu's features"
         )),
         toggle_state,
         {
@@ -417,6 +417,67 @@ fn render_install_cli_section(tab_index: &mut isize) -> impl IntoElement {
         )
 }
 
+fn render_lsp_activation_section(tab_index: &mut isize, cx: &mut App) -> impl IntoElement {
+    let mode = ProjectSettings::get_global(cx)
+        .global_lsp_settings
+        .lsp_activation;
+    let selected_index = match mode {
+        LspActivationMode::OnDemand => 0,
+        LspActivationMode::LazyOnSave => 1,
+        LspActivationMode::AlwaysActive => 2,
+    };
+
+    fn write_lsp_activation(mode: LspActivationMode, cx: &App) {
+        let fs = <dyn Fs>::global(cx);
+        update_settings_file(fs, cx, move |setting, _| {
+            setting
+                .global_lsp_settings
+                .get_or_insert_default()
+                .lsp_activation = Some(mode);
+        });
+    }
+
+    v_flex()
+        .gap_2()
+        .child(
+            h_flex()
+                .justify_between()
+                .gap_2()
+                .child(
+                    v_flex()
+                        .gap_0p5()
+                        .child(Label::new(t!("Language Server Governor")))
+                        .child(
+                            Label::new(t!(
+                                "Control when heavy language servers start to keep idle RAM low"
+                            ))
+                            .size(LabelSize::Small)
+                            .color(Color::Muted),
+                        ),
+                )
+                .child(
+                    ToggleButtonGroup::single_row(
+                        "onboarding_lsp_activation",
+                        [
+                            ToggleButtonSimple::new(t!("On Demand"), |_, _, cx| {
+                                write_lsp_activation(LspActivationMode::OnDemand, cx);
+                            }),
+                            ToggleButtonSimple::new(t!("Lazy on Save"), |_, _, cx| {
+                                write_lsp_activation(LspActivationMode::LazyOnSave, cx);
+                            }),
+                            ToggleButtonSimple::new(t!("Always Active"), |_, _, cx| {
+                                write_lsp_activation(LspActivationMode::AlwaysActive, cx);
+                            }),
+                        ],
+                    )
+                    .size(ToggleButtonGroupSize::Medium)
+                    .tab_index(tab_index)
+                    .selected_index(selected_index)
+                    .style(ui::ToggleButtonGroupStyle::Outlined),
+                ),
+        )
+}
+
 pub(crate) fn render_basics_page(cx: &mut App) -> impl IntoElement {
     let mut tab_index = 0;
 
@@ -425,6 +486,7 @@ pub(crate) fn render_basics_page(cx: &mut App) -> impl IntoElement {
         .gap_6()
         .child(render_theme_section(&mut tab_index, cx))
         .child(render_base_keymap_section(&mut tab_index, cx))
+        .child(render_lsp_activation_section(&mut tab_index, cx))
         .child(render_import_settings_section(&mut tab_index, cx));
 
     #[cfg(target_os = "macos")]

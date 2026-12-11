@@ -38,9 +38,12 @@ pub struct Account {
 const OPENCODE_NO_ACCOUNTS: &str = i18n::n!(
     "OpenCode manages its own provider logins (`opencode auth login`); Wu can't switch them"
 );
+const ANTIGRAVITY_NO_ACCOUNTS: &str = i18n::n!(
+    "Antigravity manages its own Google login (`agy`); fewu can't switch it"
+);
 
 pub async fn list(harness: HarnessId, data_dir: &Path) -> Result<Vec<Account>, String> {
-    if harness == HarnessId::Opencode {
+    if matches!(harness, HarnessId::Opencode | HarnessId::Antigravity) {
         return Ok(Vec::new());
     }
     Stores::detect(data_dir)?.list(harness).await
@@ -49,6 +52,9 @@ pub async fn list(harness: HarnessId, data_dir: &Path) -> Result<Vec<Account>, S
 pub async fn activate(harness: HarnessId, account_id: &str, data_dir: &Path) -> Result<(), String> {
     if harness == HarnessId::Opencode {
         return Err(i18n::translate(OPENCODE_NO_ACCOUNTS).to_string());
+    }
+    if harness == HarnessId::Antigravity {
+        return Err(i18n::translate(ANTIGRAVITY_NO_ACCOUNTS).to_string());
     }
     Stores::detect(data_dir)?
         .activate(harness, account_id)
@@ -63,6 +69,9 @@ pub async fn usage_request(
     if harness == HarnessId::Opencode {
         return Err(i18n::translate(crate::usage::OPENCODE_NO_USAGE).to_string());
     }
+    if harness == HarnessId::Antigravity {
+        return Err(i18n::translate(crate::usage::ANTIGRAVITY_NO_USAGE).to_string());
+    }
     Stores::detect(data_dir)?
         .usage_request(harness, account_id)
         .await
@@ -71,6 +80,9 @@ pub async fn usage_request(
 pub async fn remove(harness: HarnessId, account_id: &str, data_dir: &Path) -> Result<(), String> {
     if harness == HarnessId::Opencode {
         return Err(i18n::translate(OPENCODE_NO_ACCOUNTS).to_string());
+    }
+    if harness == HarnessId::Antigravity {
+        return Err(i18n::translate(ANTIGRAVITY_NO_ACCOUNTS).to_string());
     }
     Stores::detect(data_dir)?.remove(harness, account_id).await
 }
@@ -275,6 +287,7 @@ impl Stores {
             t!("That saved login no longer exists. Refresh and try again.").to_string()
         })?;
         match harness {
+            HarnessId::Antigravity => Err(i18n::translate(ANTIGRAVITY_NO_ACCOUNTS).to_string()),
             HarnessId::ClaudeCode => self.activate_claude(&slot).await,
             HarnessId::Codex => self.activate_codex(&slot),
             HarnessId::Opencode => Err(i18n::translate(OPENCODE_NO_ACCOUNTS).to_string()),
@@ -352,6 +365,7 @@ impl Stores {
         let slot_file = self.slot_file(harness, account_id)?;
         let _operation = OPERATIONS.lock().await;
         let live_key = match harness {
+            HarnessId::Antigravity => None,
             HarnessId::ClaudeCode => self.claude_identity().map(|identity| identity.0),
             HarnessId::Codex => self.detect_codex().map(|live| live.account_key),
             HarnessId::Opencode => None,
@@ -367,6 +381,9 @@ impl Stores {
         let slot = read_slot(&slot_file)
             .ok_or_else(|| t!("That saved login no longer exists").to_string())?;
         match harness {
+            HarnessId::Antigravity => {
+                Err(i18n::translate(crate::usage::ANTIGRAVITY_NO_USAGE).to_string())
+            }
             HarnessId::ClaudeCode => claude_usage_request(&slot.credentials),
             HarnessId::Codex => codex_usage_request(&slot.credentials),
             HarnessId::Opencode => {
@@ -390,6 +407,7 @@ impl Stores {
 
     async fn refresh_live(&self, harness: HarnessId) -> Result<Option<Detected>, String> {
         let live = match harness {
+            HarnessId::Antigravity => None,
             HarnessId::ClaudeCode => self.detect_claude().await,
             HarnessId::Codex => self.detect_codex(),
             HarnessId::Opencode => None,
@@ -558,6 +576,7 @@ impl Stores {
 
 fn harness_slug(harness: HarnessId) -> &'static str {
     match harness {
+        HarnessId::Antigravity => "antigravity",
         HarnessId::ClaudeCode => "claude-code",
         HarnessId::Codex => "codex",
         HarnessId::Opencode => "opencode",

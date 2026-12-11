@@ -117,14 +117,14 @@ impl AppCommand {
 
     fn description(self) -> SharedString {
         match self {
-            AppCommand::Model => t!("Wu: choose model and reasoning"),
-            AppCommand::New => t!("Wu: start a new chat"),
-            AppCommand::Resume => t!("Wu: open chat history"),
-            AppCommand::Settings => t!("Wu: open settings"),
-            AppCommand::Diff => t!("Wu: open changes"),
-            AppCommand::Files => t!("Wu: open project files"),
-            AppCommand::Terminal => t!("Wu: open a terminal"),
-            AppCommand::Stop => t!("Wu: stop the agent"),
+            AppCommand::Model => t!("fewu: choose model and reasoning"),
+            AppCommand::New => t!("fewu: start a new chat"),
+            AppCommand::Resume => t!("fewu: open chat history"),
+            AppCommand::Settings => t!("fewu: open settings"),
+            AppCommand::Diff => t!("fewu: open changes"),
+            AppCommand::Files => t!("fewu: open project files"),
+            AppCommand::Terminal => t!("fewu: open a terminal"),
+            AppCommand::Stop => t!("fewu: stop the agent"),
         }
     }
 

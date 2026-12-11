@@ -1125,6 +1125,8 @@ pub struct AgentChatSettingsContent {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, MergeFrom, Default, PartialEq)]
 pub struct AgentChatDefaultPermissionContent {
     /// Default: "auto"
+    pub antigravity: Option<AntigravityPermissionDefault>,
+    /// Default: "auto"
     pub claude_code: Option<ClaudeCodePermissionDefault>,
     /// Default: "auto"
     pub codex: Option<CodexPermissionDefault>,
@@ -1135,6 +1137,8 @@ pub struct AgentChatDefaultPermissionContent {
 #[with_fallible_options]
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, MergeFrom, Default, PartialEq)]
 pub struct AgentChatAgentsContent {
+    /// Default: true
+    pub antigravity: Option<bool>,
     /// Default: true
     pub claude_code: Option<bool>,
     /// Default: true
@@ -1220,6 +1224,33 @@ pub enum CodexPermissionDefault {
     Auto,
     #[strum(serialize = "Approve for Me")]
     ApproveForMe,
+    #[strum(serialize = "Full Access")]
+    FullAccess,
+}
+
+#[with_fallible_options]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    MergeFrom,
+    Default,
+    PartialEq,
+    strum::VariantArray,
+    strum::VariantNames,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum AntigravityPermissionDefault {
+    Ask,
+    #[strum(serialize = "Accept Edits")]
+    AcceptEdits,
+    #[default]
+    Auto,
+    #[strum(serialize = "Read Only")]
+    ReadOnly,
     #[strum(serialize = "Full Access")]
     FullAccess,
 }

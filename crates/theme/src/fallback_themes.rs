@@ -15,8 +15,8 @@ use crate::{
 pub fn zed_default_themes() -> ThemeFamily {
     ThemeFamily {
         id: "zed-default".to_string(),
-        name: "Wu Default".into(),
-        author: "".into(),
+        name: "Fewu Default".into(),
+        author: "shuriv".into(),
         themes: vec![zed_default_dark()],
         scales: default_color_scales(),
     }
@@ -58,19 +58,20 @@ pub fn apply_theme_color_defaults(
 }
 
 pub(crate) fn zed_default_dark() -> Theme {
-    let bg = hsla(215. / 360., 12. / 100., 15. / 100., 1.);
-    let editor = hsla(220. / 360., 12. / 100., 18. / 100., 1.);
-    let elevated_surface = hsla(225. / 360., 12. / 100., 17. / 100., 1.);
-    let hover = hsla(225.0 / 360., 11.8 / 100., 26.7 / 100., 1.0);
+    let bg = hsla(120. / 360., 4. / 100., 8. / 100., 1.);
+    let editor = hsla(120. / 360., 3. / 100., 9. / 100., 1.);
+    let elevated_surface = hsla(100. / 360., 5. / 100., 13. / 100., 1.);
+    let hover = hsla(90.0 / 360., 6. / 100., 22. / 100., 1.0);
 
-    let blue = hsla(207.8 / 360., 81. / 100., 66. / 100., 1.0);
-    let gray = hsla(218.8 / 360., 10. / 100., 40. / 100., 1.0);
-    let green = hsla(95. / 360., 38. / 100., 62. / 100., 1.0);
-    let orange = hsla(29. / 360., 54. / 100., 61. / 100., 1.0);
-    let purple = hsla(286. / 360., 51. / 100., 64. / 100., 1.0);
-    let red = hsla(355. / 360., 65. / 100., 65. / 100., 1.0);
-    let teal = hsla(187. / 360., 47. / 100., 55. / 100., 1.0);
-    let yellow = hsla(39. / 360., 67. / 100., 69. / 100., 1.0);
+    let lime = hsla(79. / 360., 74. / 100., 67. / 100., 1.0);
+    let blue = hsla(203. / 360., 82. / 100., 72. / 100., 1.0);
+    let gray = hsla(46. / 360., 5. / 100., 42. / 100., 1.0);
+    let green = hsla(79. / 360., 74. / 100., 67. / 100., 1.0);
+    let orange = hsla(24. / 360., 80. / 100., 69. / 100., 1.0);
+    let purple = hsla(265. / 360., 83. / 100., 81. / 100., 1.0);
+    let red = hsla(12. / 360., 83. / 100., 70. / 100., 1.0);
+    let teal = hsla(156. / 360., 51. / 100., 65. / 100., 1.0);
+    let yellow = hsla(41. / 360., 72. / 100., 68. / 100., 1.0);
 
     const ADDED_COLOR: Hsla = Hsla {
         h: 134. / 360.,
@@ -112,41 +113,41 @@ pub(crate) fn zed_default_dark() -> Theme {
             window_background_appearance: WindowBackgroundAppearance::Opaque,
             system: SystemColors::default(),
             accents: AccentColors(Arc::from(vec![
-                blue, orange, purple, teal, red, green, yellow,
+                lime, blue, orange, purple, teal, red, green, yellow,
             ])),
             colors: ThemeColors {
-                border: hsla(225. / 360., 13. / 100., 12. / 100., 1.),
-                border_variant: hsla(228. / 360., 8. / 100., 25. / 100., 1.),
-                border_focused: hsla(223. / 360., 78. / 100., 65. / 100., 1.),
-                border_selected: hsla(222.6 / 360., 77.5 / 100., 65.1 / 100., 1.0),
+                border: hsla(100. / 360., 5. / 100., 16. / 100., 1.),
+                border_variant: hsla(100. / 360., 5. / 100., 13. / 100., 1.),
+                border_focused: hsla(79. / 360., 74. / 100., 67. / 100., 0.72),
+                border_selected: hsla(79. / 360., 74. / 100., 67. / 100., 0.47),
                 border_transparent: SystemColors::default().transparent,
-                border_disabled: hsla(222.0 / 360., 11.6 / 100., 33.7 / 100., 1.0),
+                border_disabled: hsla(100. / 360., 5. / 100., 18. / 100., 1.0),
                 elevated_surface_background: elevated_surface,
                 surface_background: bg,
                 background: bg,
-                element_background: hsla(223.0 / 360., 13. / 100., 21. / 100., 1.0),
+                element_background: hsla(100. / 360., 5. / 100., 15. / 100., 1.0),
                 element_hover: hover,
-                element_active: hsla(220.0 / 360., 11.8 / 100., 20.0 / 100., 1.0),
-                element_selected: hsla(224.0 / 360., 11.3 / 100., 26.1 / 100., 1.0),
+                element_active: hsla(100. / 360., 5. / 100., 19. / 100., 1.0),
+                element_selected: hsla(79. / 360., 74. / 100., 67. / 100., 0.16),
                 element_disabled: SystemColors::default().transparent,
                 element_selection_background: player.local().selection.alpha(0.25),
-                drop_target_background: hsla(220.0 / 360., 8.3 / 100., 21.4 / 100., 1.0),
-                drop_target_border: hsla(221. / 360., 11. / 100., 86. / 100., 1.0),
+                drop_target_background: hsla(79. / 360., 74. / 100., 67. / 100., 0.12),
+                drop_target_border: hsla(79. / 360., 74. / 100., 67. / 100., 0.6),
                 ghost_element_background: SystemColors::default().transparent,
                 ghost_element_hover: hover,
-                ghost_element_active: hsla(220.0 / 360., 11.8 / 100., 20.0 / 100., 1.0),
-                ghost_element_selected: hsla(224.0 / 360., 11.3 / 100., 26.1 / 100., 1.0),
+                ghost_element_active: hsla(100. / 360., 5. / 100., 19. / 100., 1.0),
+                ghost_element_selected: hsla(79. / 360., 74. / 100., 67. / 100., 0.15),
                 ghost_element_disabled: SystemColors::default().transparent,
-                text: hsla(221. / 360., 11. / 100., 86. / 100., 1.0),
-                text_muted: hsla(218.0 / 360., 7. / 100., 46. / 100., 1.0),
-                text_placeholder: hsla(220.0 / 360., 6.6 / 100., 44.5 / 100., 1.0),
-                text_disabled: hsla(220.0 / 360., 6.6 / 100., 44.5 / 100., 1.0),
-                text_accent: hsla(222.6 / 360., 77.5 / 100., 65.1 / 100., 1.0),
-                icon: hsla(222.9 / 360., 9.9 / 100., 86.1 / 100., 1.0),
-                icon_muted: hsla(220.0 / 360., 12.1 / 100., 66.1 / 100., 1.0),
-                icon_disabled: hsla(220.0 / 360., 6.4 / 100., 45.7 / 100., 1.0),
-                icon_placeholder: hsla(220.0 / 360., 6.4 / 100., 45.7 / 100., 1.0),
-                icon_accent: blue,
+                text: hsla(42. / 360., 31. / 100., 94. / 100., 1.0),
+                text_muted: hsla(46. / 360., 5. / 100., 58. / 100., 1.0),
+                text_placeholder: hsla(46. / 360., 5. / 100., 38. / 100., 1.0),
+                text_disabled: hsla(46. / 360., 5. / 100., 38. / 100., 1.0),
+                text_accent: lime,
+                icon: hsla(42. / 360., 31. / 100., 94. / 100., 1.0),
+                icon_muted: hsla(46. / 360., 5. / 100., 58. / 100., 1.0),
+                icon_disabled: hsla(46. / 360., 5. / 100., 38. / 100., 1.0),
+                icon_placeholder: hsla(46. / 360., 5. / 100., 38. / 100., 1.0),
+                icon_accent: lime,
                 debugger_accent: red,
                 status_bar_background: bg,
                 title_bar_background: bg,

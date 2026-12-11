@@ -44,6 +44,7 @@ pub struct UsageRequest {
 impl UsageRequest {
     pub fn parse(&self, harness: HarnessId, body: &Value) -> Option<PlanUsage> {
         let mut usage = match harness {
+            HarnessId::Antigravity => None,
             HarnessId::ClaudeCode => claude_usage_windows(body),
             HarnessId::Codex => codex_usage_snapshot(body),
             HarnessId::Opencode => None,
@@ -57,6 +58,7 @@ impl UsageRequest {
 
 pub async fn usage_request(harness: HarnessId) -> Result<UsageRequest, String> {
     match harness {
+        HarnessId::Antigravity => Err(i18n::translate(ANTIGRAVITY_NO_USAGE).to_string()),
         HarnessId::ClaudeCode => {
             let credentials = read_claude_credentials()
                 .await?
@@ -73,6 +75,7 @@ pub async fn usage_request(harness: HarnessId) -> Result<UsageRequest, String> {
 }
 
 pub const OPENCODE_NO_USAGE: &str = i18n::n!("OpenCode doesn't report plan usage");
+pub const ANTIGRAVITY_NO_USAGE: &str = i18n::n!("Antigravity doesn't report plan usage");
 
 pub(crate) fn claude_usage_request(credentials: &Value) -> Result<UsageRequest, String> {
     let oauth = credentials

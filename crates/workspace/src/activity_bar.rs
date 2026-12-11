@@ -316,6 +316,7 @@ impl ActivityBar {
                             .is_none_or(|dragged_position| position < dragged_position)
                     };
                 let order = self.order.clone();
+                let is_on_right = on_right(cx);
                 let (menu_anchor, menu_attach) = menu_anchors(true, cx);
                 let on_drop =
                     cx.listener(move |this, dragged: &DraggedActivityBarEntry, window, cx| {
@@ -327,7 +328,8 @@ impl ActivityBar {
                     })
                     .anchor(menu_anchor)
                     .attach(menu_attach)
-                    .trigger(move |is_menu_open, _window, _cx| {
+                    .trigger(move |is_menu_open, _window, cx| {
+                        let accent = cx.theme().colors().text_accent;
                         div()
                             .id(SharedString::from(format!("activity-bar-entry-{key}")))
                             .relative()
@@ -347,6 +349,24 @@ impl ActivityBar {
                                 }
                             })
                             .on_drop(on_drop)
+                            .when(is_active, |this| {
+                                this.child(
+                                    div()
+                                        .absolute()
+                                        .top(px(7.))
+                                        .bottom(px(7.))
+                                        .w(px(2.5))
+                                        .rounded_full()
+                                        .bg(accent)
+                                        .map(|bar| {
+                                            if is_on_right {
+                                                bar.right(px(-3.))
+                                            } else {
+                                                bar.left(px(-3.))
+                                            }
+                                        }),
+                                )
+                            })
                             .child(button(is_menu_open))
                             .when_some(badge_count, |this, count| {
                                 this.child(CountBadge::new(count))

@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum HarnessId {
+    Antigravity,
     ClaudeCode,
     Codex,
     Opencode,
@@ -48,6 +49,13 @@ pub enum PermissionMode {
 impl PermissionMode {
     pub fn choices(harness: HarnessId) -> &'static [PermissionMode] {
         match harness {
+            HarnessId::Antigravity => &[
+                Self::Ask,
+                Self::AcceptEdits,
+                Self::Auto,
+                Self::ReadOnly,
+                Self::FullAccess,
+            ],
             HarnessId::ClaudeCode => &[
                 Self::Ask,
                 Self::AcceptEdits,

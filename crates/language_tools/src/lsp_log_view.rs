@@ -290,18 +290,7 @@ impl LspLogView {
     ) -> (Entity<Editor>, Vec<Subscription>) {
         let server_info =
             t!(
-                "* Server: {name} (id {id})
-
-* Version: {version}
-
-* Binary: {binary}
-
-* Registered workspace folders:
-{workspace_folders}
-
-* Capabilities: {capabilities}
-
-* Configuration: {configuration}",
+                "* Server: {name} (id {id})\n\n* Version: {version}\n\n* Binary: {binary}\n\n* Registered workspace folders:\n{workspace_folders}\n\n* Capabilities: {capabilities}\n\n* Configuration: {configuration}",
                 name = info.status.name,
                 id = info.id,
                 version = info

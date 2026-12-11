@@ -1,102 +1,161 @@
-<p align="center">
-  English · <a href="README.zh-CN.md">中文</a>
+<p align="right">
+  <strong>English</strong> · <a href="README.ru.md">Русский</a>
 </p>
 
-<div align="center">
-  <img src="assets/branding/fewu-logo-animated.svg" alt="fewu logo" width="120" height="120">
-  <h1>fewu</h1>
-  <p><strong>The lightweight, native code editor and agent workspace.</strong></p>
-  <p>Written in Rust. Built for low-end machines.</p>
-</div>
+<p align="center">
+  <img src="assets/branding/fewu-banner.svg" alt="fewu — Native Rust Editor, Grid-Box Canvas &amp; Agent Workspace" width="100%">
+</p>
 
 <p align="center">
-  <a href="LICENSE-GPL"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-191919?style=flat-square&amp;labelColor=C1E96D" alt="License: GPL-3.0-or-later"></a>
-  <a href="rust-toolchain.toml"><img src="https://img.shields.io/badge/Rust-native-191919?style=flat-square&amp;labelColor=C1E96D&amp;logo=rust&amp;logoColor=F6F3EC" alt="Rust"></a>
-  <a href="#get-fewu"><img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-191919?style=flat-square&amp;labelColor=C1E96D" alt="Platforms: macOS, Linux, Windows"></a>
-  <a href="https://github.com/zed-industries/zed"><img src="https://img.shields.io/badge/built%20on-Zed-191919?style=flat-square&amp;labelColor=C1E96D" alt="Built on Zed"></a>
+  <a href="#why-fewu">Why fewu</a> ·
+  <a href="#grid-box-architecture-canvas">Grid-Box</a> ·
+  <a href="#ram-budget--lsp-governor">RAM &amp; LSP</a> ·
+  <a href="#agent-chat--context-compressors">Agent Chat</a> ·
+  <a href="#shortcuts">Shortcuts</a> ·
+  <a href="#build-from-source">Build</a>
 </p>
 
 ---
 
-**fewu** is a fast, native code editor written in Rust, with a clean, modern design and coding agents built in. It is tuned for low-spec hardware, with a small idle memory footprint, lazy language-server startup, and a native **Grid-Box** spatial file graph.
+**fewu** is a native, GPU-rendered code editor written in Rust (`GPUI`). It starts from the [Zed](https://github.com/zed-industries/zed) / [Wu](https://github.com/dstrml/wu) engine and turns it into a stripped-down, opinionated workstation for **low-RAM machines**: no Electron, no accounts, no telemetry, real language-server resource control, a live spatial dependency graph, and built-in structural compression for local coding agents.
 
-fewu is maintained by [Matthew](https://github.com/shuriv). It is a fork of [Wu](https://github.com/dstrml/wu), which is itself a fork of [Zed](https://github.com/zed-industries/zed).
+## Why fewu
 
-## Why fewu?
+| Capability | Electron IDEs | Stock Zed / Wu | **fewu** |
+| :--- | :--- | :--- | :--- |
+| **Runtime** | Chromium + Node | Native Rust (`GPUI`) | Native Rust (`GPUI`), zero webviews |
+| **File Sidebar** | Static folder tree | Static folder tree | **Dual-mode `[ Files \| Web ]`**: classic tree + live Obsidian-style spring-physics file web |
+| **Customization** | Digging through JSON | Theme picker + JSON | **Live `fewu Studio`**: 1-click themes, 6 live accent colors, UI density, font size, Activity Bar side |
+| **Language Servers** | Eager background spawn | Always active by default | **Governor**: `on_demand` (default), `lazy_on_save`, `always_active` + idle auto-stop |
+| **Memory Visibility** | External task manager | None | **Live status-bar RAM pill** (editor + child LSP/shell tree across Win/macOS/Linux) |
+| **Agent Context** | Raw full-file dumps | Full file `@` mentions | **`@skeleton:` & `@subgraph:`** autocomplete + structural body elision |
+| **Privacy** | Accounts & telemetry | Optional cloud | **Offline-first**: no login, no telemetry, Zed extensions compatible |
 
-- ⚡ **Native and fast.** Built on GPUI, Zed's GPU-accelerated UI framework. No Electron, no webviews. Opens instantly and stays responsive on large projects.
-- 🍃 **Lightweight.** Tuned for integrated GPUs and 8 GB machines, with a small idle memory footprint and lazy language-server startup.
-- 👾 **Coding agents included.** Chat with Claude Code, Codex, and OpenCode inside the editor, using the CLIs you already have installed and signed in.
-- 🧭 **Grid-Box.** A native spatial file graph that lays files and their relationships out on a canvas. Switch between a structured grid and a force graph.
-- 🧩 **Zed extensions work.** Install extensions from the Zed registry; they run in fewu without changes.
-- 🤫 **Private by default.** No account, no telemetry, no crash reporting.
+---
 
-## Built for low-end machines
+## Obsidian File Web & Grid-Box
 
-fewu keeps the editor core native and the resource use low:
+Instead of clicking through six levels of directories, flip the left sidebar between **`Files`** (classic tree) and **`Web`** (a live Obsidian-style file web rendered on the GPU).
 
-| What | How |
-| --- | --- |
-| **Idle memory** | A small footprint, even with a project open. |
-| **Language servers** | Start lazily, only when a language is actually used. |
-| **Rendering** | GPUI draws the interface on the GPU without a browser engine. |
-| **Navigation** | Grid-Box stays fast on large file trees. |
+- **Right inside the left sidebar:** Click **`[ Files | Web ]`** at the top of the Project Panel or click **`Web`** in the title bar (`Shift+Click` opens a full-screen tab).
+- **Real-time 60 FPS spring physics:** Nodes are glowing degree-scaled spheres connected by import threads (Rust, TS/JS, Python, Go), module structure links, and optional Git co-changes (`c`). Drag any node and the entire connected web stretches and settles elastically.
+- **Two scopes (`All` / `Local`):** View the entire repository web or switch to **`Local`** to isolate the live neighborhood around your currently open editor file (which pulses with an accent halo and updates automatically as you switch tabs).
+- **Smooth damped camera & instant open:** Scroll zooms smoothly toward the cursor; single-click any node in the sidebar web to open the file; press `/` to filter live, `f` to fit, or expand into a full tab with minimap, `Web / Grid` layout switching (`Tab`), and 1-click **`@skeleton:`** / **`@subgraph:`** copy.
 
-See the [upstream memory benchmark](docs/memory-benchmark.md) for the methodology and numbers.
+---
 
-## Coding agents, built in
+## Live Customization (`fewu Studio`), Welcome Home & Zen Mode
 
-Agent Chat runs Claude Code, Codex, and OpenCode next to your code. It uses the command-line tools you already have installed and signed in, so there are no API keys and no fewu account.
+- **Welcome & Project Studio Home:** Appears on clean startup and whenever no editor tabs are open — showing your project status, recent workspaces, 1-click File Web launch, and an inline live customization strip.
+- **`Studio` Popover (Title Bar):** Click **`Studio`** (with the live accent dot) anytime to tweak **Theme** (`Fewu Dark`, `Fewu Ink`, `Fewu Light`), **6 live Accent Colors** (`Acid Lime`, `Electric Cyan`, `Ember Orange`, `Ultraviolet`, `Rose Coral`, `Solar Gold`), **UI Density** (`Compact / Default / Airy`), **Code Font Size**, **Activity Bar Side** (`Left / Right`), and **LSP Governor** — changes apply immediately and save to `settings.json`.
+- **Focus / Zen Mode:** Click the maximize button in the title bar to collapse all docks into a distraction-free canvas and restore them with one click.
 
-- Start a chat from the agent icon in the activity bar.
-- Type `/` for commands, `@` to mention a file, and `$` for a skill.
-- Paste or drop images to attach them.
-- Pin, fork, and rename chats; subagents open in their own tabs.
+---
 
-## Get fewu
+## RAM Budget & LSP Governor
 
-Grab the Windows x86_64 build from the [latest release](https://github.com/shuriv/fewu/releases/latest), or build from source:
+Heavy language servers (`rust-analyzer`, `tsserver`, `pyright`) are usually the #1 reason an editor eats 2–4 GB of RAM while you are just reading code.
+
+- **Cross-platform RAM Pill (`status_bar.memory_footprint_button`):** Tracks live resident memory (RSS) for **both** `fewu` and its live child process tree (LSP servers, formatters, terminals) on **Windows, macOS, and Linux** using incremental PID sampling. Click it to inspect breakdown, switch LSP mode, or stop all language servers in one click.
+- **Language Server Governor (`global_lsp_settings.lsp_activation`):**
+  - `on_demand` *(default)* — 0 LSP RAM on startup, clear **`LSP · Standby`** pill in the status bar; start servers only when you ask, auto-stops after idle inactivity.
+  - `lazy_on_save` — shows **`LSP · On Save`**, wakes servers when you save a file, and releases them after idle timeout.
+  - `always_active` — traditional eager LSP behavior.
+- Configurable from **Onboarding**, **Settings → Languages & Tools**, the **LSP status pill**, or the **RAM pill**.
+
+```json
+{
+  "theme": {
+    "mode": "dark",
+    "dark": "Fewu Dark",
+    "light": "Fewu Light"
+  },
+  "global_lsp_settings": {
+    "lsp_activation": "on_demand",
+    "button": true
+  },
+  "status_bar": {
+    "memory_footprint_button": true
+  },
+  "agent_chat": {
+    "idle_shutdown_secs": 300
+  }
+}
+```
+
+---
+
+## Agent Chat & Context Compressors
+
+Run **Claude Code**, **Codex**, and **OpenCode** natively beside your buffers using your existing local CLI sessions — no extra API keys or wrapper accounts.
+
+- Use `/` for commands, `$` for skills, and `@` for files/directories.
+- Type **`@sk`** or **`@sub`** in the composer to pick **`@skeleton:`** or **`@subgraph:`** and flow straight into fuzzy file matching. Trailing punctuation (`@skeleton:src/main.rs.`) is preserved cleanly on send.
+- **`@skeleton:<path>`** strips function bodies while preserving imports, types, structs, enums, traits, interfaces, classes, and multi-line signatures (Rust, TS/JS, Go, Python):
+
+```rust
+// skeleton: crates/grid_box/src/skeleton.rs
+pub fn skeleton_for_file(path: &Path) -> Option<String> { /* ... */ }
+pub fn subgraph_for_file(path: &Path) -> Option<String> { /* ... */ }
+pub fn parse_compressor_token(token: &str) -> Option<(&str, &str)> { /* ... */ }
+```
+
+- **`@subgraph:<path>`** bundles the target file's skeleton together with its 1-hop import and importer neighbors discovered by Grid-Box.
+
+---
+
+## Visual System
+
+`fewu` ships with a unified **Obsidian (`#131413`) + Warm Ivory (`#F6F3EC`) + Acid-Lime (`#C1E96D`)** design language across three built-in themes (`Fewu Dark`, `Fewu Ink`, `Fewu Light` in [`assets/themes/fewu/fewu.json`](assets/themes/fewu/fewu.json)):
+
+- Crisp accent bottom indicators on active tabs and vertical focus rails on active Activity Bar panels.
+- Two-column editorial **Welcome** dashboard with live LSP status and one-click Grid-Box launch.
+- Custom 4-tile geometric mark across application icons, title bar, About dialog, and menus.
+
+---
+
+## Shortcuts
+
+| Context | Action | Shortcut |
+| :--- | :--- | :--- |
+| Global | Open / toggle Grid-Box canvas | `Ctrl+K Ctrl+G` (`Cmd+K Cmd+G` on macOS) |
+| Grid-Box | Switch Grid / Force layout | `Tab` |
+| Grid-Box | Live node filter | `/` (`Enter` focuses first match) |
+| Grid-Box | Fit graph to viewport | `f` |
+| Grid-Box | Zoom in / out | `+` / `-` or scroll wheel |
+| Grid-Box | Pin / unpin selected node | `p` or drag card |
+| Grid-Box | Toggle Git co-change edges | `c` |
+| Grid-Box | Open selected file | `Enter` or double-click |
+| Grid-Box | Clear filter / selection | `Esc` |
+
+---
+
+## Build from Source
+
+`fewu` pins Rust **1.97.1** in [`rust-toolchain.toml`](rust-toolchain.toml). Install platform prerequisites from the [Zed development docs](https://zed.dev/docs/development), then run:
 
 ```sh
 git clone https://github.com/shuriv/fewu.git
 cd fewu
-cargo run -p wu
+cargo build -p wu
 ```
 
-fewu uses Rust 1.97.1, pinned in [`rust-toolchain.toml`](rust-toolchain.toml). Install the platform dependencies from the [Zed development docs](https://zed.dev/docs/development) first.
-
-> The main crate is still named `wu`, so the build commands use that name.
-
-<details>
-<summary><strong>Build a release binary</strong></summary>
+For an optimized binary:
 
 ```sh
+# Fast optimized build (no ThinLTO wait)
+cargo build --profile release-fast -p wu
+
+# Full size-optimized release build
 cargo build --release -p wu
 ```
 
-The binary is written to `target/release/wu` (`wu.exe` on Windows).
-</details>
+> **Binary name:** The main Cargo package stays named `wu` for upstream CLI/updater script compatibility, so output binaries are written to `target/debug/wu.exe`, `target/release-fast/wu.exe`, or `target/release/wu.exe` (without `.exe` on Linux/macOS).
 
-## Documentation
+> **Windows build note:** Ensure `cmake` (for example from Visual Studio's CMake component) is on `PATH`. Local builds work out of the box even without optional MSVC Spectre-mitigated CRT libraries installed (`tooling/msvc_spectre_libs` links them when present and emits a warning instead of failing when absent).
 
-- [Zed documentation](https://zed.dev/docs) — settings, key bindings, languages, extensions, tasks, debugging, and remote development all work the same way.
-- [Memory benchmark](docs/memory-benchmark.md) — how the upstream editor compares with Zed and VS Code.
-- [Issues](https://github.com/shuriv/fewu/issues) — report a bug or request a feature.
-
-## Contributing
-
-fewu is an early-stage project. Bug reports and feature requests are welcome in [Issues](https://github.com/shuriv/fewu/issues); pull requests are welcome too.
+---
 
 ## License
 
-fewu is licensed under **GPL-3.0-or-later**, with **Apache-2.0** components where marked. See [LICENSE-GPL](LICENSE-GPL) and [LICENSE-APACHE](LICENSE-APACHE).
-
-fewu is a derivative work of [Wu](https://github.com/dstrml/wu) and [Zed](https://github.com/zed-industries/zed), and shares their licenses.
-
-## Acknowledgements
-
-Thanks to the Zed team for building an excellent editor and releasing it as open source, and to Wu's author for the fork fewu is built on. fewu would not exist without their work.
-
-<div align="center">
-  <sub>Built with Rust · Forked from <a href="https://github.com/dstrml/wu">Wu</a> · Built on <a href="https://github.com/zed-industries/zed">Zed</a></sub>
-</div>
+Licensed under **GPL-3.0-or-later** with **Apache-2.0** components where noted ([LICENSE-GPL](LICENSE-GPL), [LICENSE-APACHE](LICENSE-APACHE)). Derivative work of [Wu](https://github.com/dstrml/wu) and [Zed](https://github.com/zed-industries/zed).
